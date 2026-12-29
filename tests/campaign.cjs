@@ -55,6 +55,37 @@ vm.runInNewContext(
   }
   assert.equal(forms.size, 8);
   console.log("9 种地形和 8 款机体造型通过");
+  // All nine backdrops must be reachable from walkable squares. A shore
+  // substitutes for grass only, not a bridge, road or other terrain.
+  const firstMap = terrain, reachable = new Set();
+  assert.deepEqual(new Set(Object.keys(scenes)), terrains);
+  assert.deepEqual(new Set(Object.keys(sceneNames)), terrains);
+  for (const chapter of chapters) {
+    terrain = chapter.map;
+    each((x, y, tileName) => {
+      if (!land(x,y)) return;
+      const banks = dirs.map(([dx,dy]) => tile(x+dx,y+dy));
+      const expected = tileName === "." ? ["~","w"].find(k => banks.includes(k)) || "." : tileName;
+      assert.equal(firingScene({x,y}), expected);
+      reachable.add(expected);
+    });
+  }
+  terrain = firstMap;
+  assert.deepEqual(reachable, terrains);
+  const { u: lead, v: enemyUnit, w: rifle } = arsenal[1];
+  const shooter = { ...lead, x: 7, y: 5 }, defender = { ...enemyUnit, x: 7, y: 6 };
+  const attackScene = new Duel(ctx("sample"),shooter,defender,rifle,500,80,false);
+  const counterScene = new Duel(ctx("sample"),defender,shooter,defender.w[0],500,80,false,true);
+  assert.equal(attackScene.scene, "r");
+  assert.equal(counterScene.scene, "f");
+  for (const name of terrains) {
+    const demoScene = new Duel(ctx("sample"),lead,enemyUnit,rifle,500,80,false,false,name);
+    assert.equal(demoScene.scene, name);
+    demoScene.frame(110);
+    demoScene.frame(demoScene.hit + 145);
+    assert.ok(backdrops.size <= 3);
+  }
+  console.log("9 种战斗场景、河岸与海岸、攻击和反击切景通过");
   // Each playable weapon must have its own render path. Draw times out of
   // order, as a player can seek backwards in a preview.
   const weapons = new Set();
