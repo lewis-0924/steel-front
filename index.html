@@ -851,6 +851,104 @@
       升一级，最高 99 级。胜利后保留战果，重开或中途换关将放弃本话收益。</small
     >
   </dialog>
+  <style>
+    #theater {
+      width: min(94vw, 940px, 134vh);
+      padding: 14px;
+    }
+    #sample {
+      display: block;
+      width: 100%;
+      cursor: pointer;
+      border-radius: 6px;
+      margin: 12px 0;
+    }
+    #timeline {
+      display: block;
+      width: 100%;
+      margin: 0 0 12px;
+      cursor: ew-resize;
+      accent-color: #6fe4ff;
+    }
+    #equipment {
+      background: #0d2038;
+      border: 1px solid #447094;
+      color: white;
+      font: inherit;
+      padding: 8px;
+      border-radius: 5px;
+      max-width: 50%;
+    }
+    #watch {
+      color: #ffe2a0;
+    }
+    #demoNumber {
+      white-space: nowrap;
+    }
+    #theater .controls {
+      display: flex;
+      gap: 6px;
+    }
+    @media (max-width: 950px) and (min-width: 761px) {
+      header nav button {
+        padding: 7px 4px;
+        font-size: 13px;
+      }
+      #logo {
+        width: 36px;
+      }
+      header h1 {
+        font-size: 20px;
+        letter-spacing: 0;
+      }
+    }
+    @media (max-width: 610px) {
+      #theater {
+        padding: 8px;
+      }
+      #theater button,
+      #theater select {
+        font-size: 12px;
+        padding: 6px;
+      }
+      #theater h2 {
+        font-size: 15px;
+      }
+      header nav {
+        gap: 3px;
+      }
+      header nav button {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <dialog id="theater" class="system" aria-label="武器演示">
+    <div class="row">
+      <h2>武器演示</h2>
+      <b id="demoNumber"></b><button id="closeShow">返回战场</button>
+    </div>
+    <canvas
+      id="sample"
+      width="1200"
+      height="720"
+      aria-label="点击重播"
+    ></canvas>
+    <input
+      type="range"
+      min="0"
+      value="0"
+      id="timeline"
+      aria-label="拖动查看攻击动作"
+      title="拖动暂停并查看动作，点击画面重播"
+    />
+    <div class="row">
+      <select id="equipment" aria-label="选择武器"></select>
+      <div class="controls">
+        <button id="prevShow">上一招</button><button id="replay">重播</button
+        ><button id="nextShow">下一招</button>
+      </div>
+    </div>
+  </dialog>
   <main>
     <header>
       <canvas id="logo" width="26" height="18" style="max-width: 52px"></canvas>
@@ -858,8 +956,9 @@
       <div id="chapter"><b>第 01 话</b>　海岸防卫战</div>
       <nav>
         <button id="archiveBtn" title="战斗存档与读档 (S)">存读档</button
-        ><button id="levels">选关</button><button id="sound">♪ 音效</button
-        ><button id="help">? 玩法</button><button id="reset">↻ 重开</button>
+        ><button id="levels">选关</button><button id="watch">演示</button
+        ><button id="sound">♪ 音效</button><button id="help">? 玩法</button
+        ><button id="reset">↻ 重开</button>
       </nav>
     </header>
     <div id="storageWarning" role="status" hidden></div>
@@ -1943,7 +2042,7 @@
       ["#dad8d4", "#5d626b", "#242133", "#ff5035"],
       ["#fffad4", "#ffb33a", "#7c223f", "#ff3232"],
     ];
-    function robot(c, u, x, y, flip = false) {
+    function robot(c, u, x, y, flip = false, action = null) {
       c.save();
       c.translate(x + 16, y + 15);
       c.scale(flip ? -1 : 1, 1);
@@ -1954,7 +2053,7 @@
         plate = gradient(c, -9, 19, hi, mid, lo),
         p = (k, a, w = 0.8) => shape(c, k, a, w ? edge : null, w),
         e = (...a) => oval(c, ...a);
-      e("#0a132780", 1, 11, 14, 3.1);
+      if (!action) e("#0a132780", 1, 11, 14, 3.1);
       for (let s of [-1, 1]) {
         c.save();
         c.scale(s, 1);
@@ -1968,15 +2067,29 @@
           p(edge, [8, -13, 13, -13, 13, -10, 8, -10]);
           p(glow, [9, -12, 12, -12, 12, -11, 9, -11], 0);
         }
+        c.save();
+        if (action) {
+          c.translate(4, 3);
+          c.rotate(-s * (action.stride || 0) * 0.51);
+          c.translate(-4, -3);
+        }
         p(edge, [0, 1, 7, 2, 8, 10, 2, 10]);
         p(plate, [3, 4, 8, 4, 10, 10, 5, 11, 2, 9]);
         p(lo, [2, 9, 9, 8, 12, 11, 11, 12, 2, 12]);
         p(hi, [3, 5, 8, 4, 6, 7, 3, 7], 0);
+        c.restore();
+        c.save();
+        if (action) {
+          c.translate(8, -3);
+          c.rotate((action.arm || 0) * (s === 1 ? -0.96 : 0.42));
+          c.translate(-8, 3);
+        }
         p(metal, [5, -4, 12, -3, 13, 5, 9, 8, 6, 5]);
         p(plate, [6, -6, 11, -7, 15, -3, 15, 0, 9, 1, 6, -2]);
         p(hi, [7, -5, 11, -6.4, 14, -3.6, 10, -4], 0);
         p(lo, [8, 0, 13, -1, 15, 4, 11, 6, 8, 4]);
         p(mid, [9, 1, 13, 0, 13, 2, 9, 3], 0);
+        c.restore();
         p(plate, [0, -3, 8, -3, 7, 2, 4, 5, 0, 5]);
         p(lo, [0, 1, 6, -1, 5, 3, 0, 4]);
         c.restore();
@@ -2981,6 +3094,7 @@
         "%</small>";
       $("count").textContent =
         "我军 × " + team(false).length + "　 /　 敌军 × " + team(true).length;
+      $("watch").disabled = busy;
       $("archiveBtn").disabled = $("levels").disabled =
         busy || (!done && !!modal);
       $("end").disabled =
@@ -3181,9 +3295,1341 @@
       );
       menu();
     }
+    // Attack timings are authored around the impact frame. Positions use an
+    // 800 x 480 stage, always facing right. Only the world is mirrored for foes.
+    const shots = {
+      光束剑: [800, "#44dcff", "saber"],
+      脉冲枪: [740, "#2fffe8", "pulse"],
+      烈焰斩: [1620, "#ff681b", "inferno"],
+      电弧刃: [940, "#76aaff", "arc"],
+      飞弹: [990, "#ff9c38", "missiles"],
+      星雨弹幕: [1850, "#65edff", "meteor"],
+      重拳: [760, "#ffae36", "punch"],
+      加农炮: [930, "#ff8433", "cannon"],
+      裂地重炮: [1760, "#ffb128", "fault"],
+      爪击: [710, "#ff504c", "claw"],
+      机炮: [780, "#ffbe57", "rapid"],
+      斩击: [980, "#ef67ff", "crescent"],
+      电磁炮: [1130, "#c183ff", "rail"],
+      短刃: [670, "#ff6298", "dagger"],
+      狙击炮: [1100, "#ff4466", "sniper"],
+      撞击: [860, "#ff962e", "ram"],
+      榴弹: [1020, "#aaff55", "grenade"],
+      震荡锤: [1240, "#ffe077", "hammer"],
+      湮灭炮: [1710, "#fc3379", "voidBeam"],
+    };
+    const clamp = (x) => Math.max(0, Math.min(x, 1));
+    const ease = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
+    const tau = Math.PI * 2;
+    let scenery;
+    function landscape() {
+      if (scenery) return scenery;
+      const bg = document.createElement("canvas");
+      bg.width = 1800;
+      bg.height = 780;
+      const c = bg.getContext("2d");
+      c.scale(1.5, 1.5);
+      c.translate(200, 20);
+      c.fillStyle = gradient(
+        c,
+        0,
+        365,
+        "#040f28",
+        "#143363",
+        "#5862a0",
+        "#fc977c",
+        "#442c51",
+      );
+      c.fillRect(-200, -20, 1200, 520);
+      for (let n = 1; n < 240; n++) {
+        const x = ((n * 311) % 1200) - 200,
+          y = (n * n * 37) % 213;
+        oval(c, "#cbeaff99", x, y, n % 6 === 1 ? 1.2 : 0.65, 0.75);
+      }
+      // Crescent and atmospheric rim
+      const planet = c.createRadialGradient(406, 182, 5, 432, 163, 87);
+      planet.addColorStop(0, "#213e73");
+      planet.addColorStop(0.94, "#6279b1");
+      planet.addColorStop(1, "#ffdfce");
+      c.shadowBlur = 48;
+      c.shadowColor = "#f5ceff";
+      oval(c, planet, 432, 163, 86, 86);
+      c.shadowBlur = 0;
+      for (let j = 0; j < 27; j++) {
+        const x = ((j * 257) % 1050) - 150,
+          y = 165 + ((j * 37) % 120);
+        shape(c, j % 3 ? "#fddfc52e" : "#ffc5c733", [
+          x,
+          y,
+          x + 85,
+          y - 6,
+          x + 234,
+          y - 8,
+          x + 60,
+          y + 2,
+        ]);
+      }
+      for (let z = 0; z < 3; z++) {
+        const pts = [-201, 355];
+        for (let x = -201; x <= 1002; x += 4)
+          pts.push(
+            x,
+            150 +
+              z * 43 +
+              noise(x + 300, 60 * z, 86) * 83 +
+              noise(x + 300, 60 * z, 12) * 22,
+          );
+        shape(c, ["#494577", "#313762", "#1a2647"][z], pts.concat(1002, 362));
+      }
+      for (let i = 0; i < 78; i++) {
+        const x = i * 16 - 200,
+          h = 7 + ((i * 83) % 51),
+          y = 337 - h;
+        B(c, x, y, 19, h, "#0f1933");
+        if (i % 8 === 0) {
+          B(c, x + 3, y - 26, 2, 30, "#111c39");
+          oval(c, "#ff6b50", x + 4, y - 26, 2, 2);
+        }
+        for (let j = 0; j < h - 3; j += 8)
+          if ((i + j) % 3)
+            B(c, x + 4, y + 3 + j, 8, 2, i % 4 ? "#96ddff77" : "#ffd16e");
+      }
+      B(c, -200, 331, 1200, 7, "#050f20");
+      c.fillStyle = gradient(c, 338, 95, "#4a5673", "#23304a", "#0b1227");
+      c.fillRect(-200, 338, 1200, 162);
+      for (let x = -190; x < 1000; x += 44) {
+        B(c, x, 333, 28, 3, "#76eafc");
+        shape(c, null, [x, 338, 400 + (x - 400) * 2.6, 450], "#0a162c", 2);
+      }
+      for (let y of [348, 369, 411]) {
+        B(c, -200, y, 1200, 3, "#0c182d");
+        B(c, -200, y + 3, 1200, 1, "#657693");
+      }
+      for (let i = -6; i < 28; i++)
+        shape(c, "#ffc36591", [
+          i * 31,
+          395,
+          i * 31 + 13,
+          395,
+          i * 31 + 24,
+          402,
+          i * 31 + 11,
+          402,
+        ]);
+      scenery = bg;
+      return bg;
+    }
+    class Duel {
+      constructor(c, u, v, w, before, d, heat, counter = false) {
+        this.c = c;
+        this.u = u;
+        this.v = v;
+        this.w = w;
+        this.before = before;
+        this.damage = d;
+        this.heat = heat;
+        this.counter = counter;
+        [this.hit, this.color, this.move] = shots[w.n];
+        this.special = w.c === 35 || u.i === 7;
+        this.duration =
+          this.hit + (this.special ? 880 : 625) + (v.hp ? 0 : 290);
+      }
+      line(points, k, width = 2) {
+        shape(this.c, null, points, k, width);
+      }
+      fill(k, ...points) {
+        shape(this.c, k, points);
+      }
+      glow(x, y, r, k = this.color, power = 1) {
+        if (r <= 0 || power <= 0) return;
+        const c = this.c,
+          g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, k);
+        g.addColorStop(1, k + "00");
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        c.globalAlpha *= clamp(power);
+        oval(c, g, x, y, r, r);
+        c.restore();
+      }
+      ray(x, y, X, Y, width, k = this.color) {
+        if (width <= 0) return;
+        const p = [x, y, X, Y];
+        this.line(p, k + "38", width * 2.2);
+        this.line(p, k, width);
+        this.line(p, "#fff", width * 0.4);
+      }
+      ring(x, y, r, k = this.color, thick = 3, ratio = 1, tilt = 0) {
+        if (r <= 0 || thick <= 0) return;
+        const c = this.c;
+        c.beginPath();
+        c.ellipse(x, y, r, r * ratio, tilt, 0, tau);
+        c.lineWidth = thick;
+        c.strokeStyle = k;
+        c.stroke();
+      }
+      // Thin tapered ribbons trace blades, rockets, sparks and ground fractures.
+      ribbon(path, w, k = this.color) {
+        if (w <= 0) return;
+        const left = [],
+          right = [];
+        for (let i = 0; i <= 22; i++) {
+          const t = i / 22,
+            [x, y] = path(t),
+            [X, Y] = path(t + 0.001);
+          const a = Math.atan2(Y - y, X - x) + Math.PI / 2,
+            l = w * Math.sin(t * Math.PI) * 0.5;
+          left.push(x + Math.cos(a) * l, y + Math.sin(a) * l);
+          right.unshift(x - Math.cos(a) * l, y - Math.sin(a) * l);
+        }
+        this.fill(k, ...left, ...right);
+      }
+      spark(x, y, r, k = this.color) {
+        if (r <= 0) return;
+        this.glow(x, y, r * 1.6, k, 0.7);
+        this.fill(
+          "#fff",
+          x - r,
+          y,
+          x - 4,
+          y - 4,
+          x,
+          y - r * 0.75,
+          x + 4,
+          y - 4,
+          x + r,
+          y,
+          x + 4,
+          y + 4,
+          x,
+          y + r * 0.75,
+          x - 4,
+          y + 4,
+        );
+      }
+      burst(x, y, t, k = this.color, scale = 1) {
+        if (t < 0 || t >= 1) return;
+        const c = this.c;
+        c.save();
+        c.globalAlpha *= 1 - t;
+        this.glow(x, y, (66 + 70 * t) * scale, k);
+        this.ring(x, y, 130 * scale * Math.sqrt(t), k, 5 * (1 - t));
+        for (let n = 0; n < 24; n++) {
+          const a = n * 2.4,
+            r = (60 + ((n * 41) % 114)) * Math.sqrt(t) * scale;
+          const dx = r * Math.cos(a),
+            dy = r * Math.sin(a);
+          this.line(
+            [
+              x + dx * 0.69,
+              y + dy * 0.69 + 35 * t * t,
+              x + dx,
+              y + dy + 35 * t * t,
+            ],
+            n % 2 ? k : "#fff",
+            1 + (n % 4),
+          );
+        }
+        this.spark(x, y, 70 * (1 - t) * scale, k);
+        c.restore();
+      }
+      bolt(x, y, X, Y, n = 0, k = this.color) {
+        const p = [x, y];
+        for (let j = 1; j < 12; j++) {
+          const b = Math.sin(5.3 * j + Math.floor(this.t * 36) + n) * 15;
+          p.push(
+            x + ((X - x) * j) / 12 + Math.cos(n + j) * 8,
+            y + ((Y - y) * j) / 12 + b,
+          );
+        }
+        p.push(X, Y);
+        this.line(p, k, 6);
+        this.line(p, "#fff", 2);
+      }
+      charge(x, y, q, r = 38) {
+        if (q <= 0) return;
+        for (let i = 0; i < 13; i++) {
+          const a = i * 2.4 + q * 2,
+            l = r * (1 - ((q * 2 + i / 13) % 1)) * 2;
+          this.line(
+            [
+              x + Math.cos(a) * l,
+              y + Math.sin(a) * l,
+              x + Math.cos(a) * l * 0.8,
+              y + Math.sin(a) * l * 0.8,
+            ],
+            this.color,
+            2,
+          );
+        }
+        this.ring(x, y, r * (1.5 - q), this.color, 2);
+        this.glow(x, y, r * 2 * q);
+        oval(this.c, "white", x, y, r * q * 0.48, r * q * 0.48);
+      }
+      actor(u, x, y, angle, action = {}, alpha = 1) {
+        const c = this.c;
+        c.save();
+        c.globalAlpha *= clamp(alpha);
+        c.translate(x, y);
+        c.rotate(angle);
+        const size = u.i === 7 ? 6.65 : u.i === 6 ? 6.3 : 5.85;
+        c.scale(size, size);
+        robot(c, u, -16, -15, u === this.v, action);
+        c.restore();
+      }
+      pose(x, y = 288, tilt = 0, arm = 0, stride = 0, boost = 0) {
+        const c = this.c,
+          t = this.t;
+        oval(c, "#0309199c", x, 364, 85, 12);
+        if (boost > 0) {
+          for (const sign of [-1, 1]) {
+            const h = y + sign * 23;
+            this.fill(
+              this.color + "b9",
+              x - 27,
+              h - 14,
+              x - 90 - 92 * boost,
+              h + 12,
+              x - 35,
+              h + 13,
+            );
+            this.ray(x - 30, h, x - 55 - 82 * boost, h + 7, 9 * boost);
+          }
+          for (let i = 3; i > 0; i--)
+            this.actor(
+              this.u,
+              x - 34 * i * boost,
+              y + 2 * i,
+              tilt,
+              { arm, stride },
+              0.1,
+            );
+        }
+        if (this.heat) this.glow(x, y, 135, "#ff4816", 0.82);
+        this.actor(this.u, x, y, tilt, { arm, stride });
+        this.x = x;
+        this.y = y;
+      }
+      // Articulated weapon at the forward wrist, rotated around the grip.
+      gun(x, y, angle, len, size = 1) {
+        const c = this.c;
+        c.save();
+        c.translate(x, y);
+        c.rotate(angle);
+        c.scale(1, size);
+        this.fill(
+          "#090f20",
+          -22,
+          -17,
+          32,
+          -17,
+          42,
+          -10,
+          len,
+          -10,
+          len,
+          11,
+          34,
+          11,
+          20,
+          18,
+          -22,
+          18,
+        );
+        B(c, -12, -12, 46, 18, "#5a7193");
+        B(c, 36, -6, len - 36, 8, "#a5c1d3");
+        B(c, 1, -7, 27, 5, this.color);
+        B(c, len - 13, -13, 13, 26, "#263450");
+        B(c, len - 4, -11, 4, 22, this.color);
+        c.restore();
+      }
+      sword(x, y, a, l, w = 14, k = this.color) {
+        const c = this.c;
+        c.save();
+        c.translate(x, y);
+        c.rotate(a);
+        this.line([-24, 0, 18, 0], ink, 14);
+        this.line([6, -22, 6, 22], gold, 8);
+        this.fill(k, 10, -w, l, 0, 10, w);
+        this.fill("white", 12, -w * 0.42, l - 4, 0, 12, w * 0.42);
+        c.restore();
+      }
+      sweep(x, y, start, end, r, width, k = this.color) {
+        const path = (t) => [
+          x + r * Math.cos(start + (end - start) * t),
+          y + r * Math.sin(start + (end - start) * t),
+        ];
+        this.ribbon(path, width, k);
+        this.ribbon(path, width * 0.32, "#fff");
+      }
+      frame(ms) {
+        const { c, u, v, hit, color, special } = this;
+        this.t = ms / hit;
+        this.a = (ms - hit) / 1000;
+        const t = this.t,
+          a = this.a,
+          dodged = !this.damage;
+        const power = special ? 1.5 : 1,
+          impact = a < 0 || dodged ? 0 : Math.exp(-a * 10) * power;
+        const zoom =
+          1 + 0.07 * ease(t / 0.7) * (1 - ease(a / 0.47)) + 0.045 * impact;
+        c.save();
+        c.lineJoin = c.lineCap = "round";
+        c.beginPath();
+        c.rect(0, 0, 800, 480);
+        c.clip();
+        c.translate(
+          400 + Math.sin(ms * 0.13) * impact * 8,
+          240 + Math.cos(ms * 0.16) * impact * 5,
+        );
+        c.scale(zoom, zoom);
+        c.translate(-400, -240);
+        c.drawImage(landscape(), -200 + Math.sin(t * 1.8) * 7, -20, 1200, 520);
+        if (u.bad) {
+          c.translate(800, 0);
+          c.scale(-1, 1);
+        }
+        const focus = ease(t / 0.4) * (1 - ease(a / 0.46));
+        c.fillStyle = "rgba(2,7,25," + focus * (special ? 0.66 : 0.22) + ")";
+        c.fillRect(-30, -20, 860, 520);
+        if (special) {
+          for (let i = 0; i < 35; i++) {
+            let x = ((ms * (0.4 + (i % 5) * 0.23) + i * 127) % 1040) - 200,
+              y = ((i * 97) % 400) + 40;
+            this.line(
+              [x, y, x + 16 + (i % 8) * 14, y],
+              color + "47",
+              1 + (i % 2),
+            );
+          }
+        }
+        const ev = dodged
+          ? ease((t - (this.move === "rapid" ? 0.19 : 0.48)) / 0.245) *
+            (1 - ease((a - 0.08) / 0.36))
+          : 0;
+        const recoil = impact * (1 - ease(a / 0.4));
+        const vx = 646 + 22 * recoil + 27 * ev,
+          vy = 288 - 123 * ev - 11 * recoil;
+        oval(c, "#02061199", 646, 364, 86 - 25 * ev, 13);
+        if (ev > 0) this.actor(v, 646, 288, 0, {}, 0.3 * ev);
+        if (v.effects.wall && a < 0.23)
+          this.ring(vx, vy, 109, "#a2faff", 5, 1.04);
+        if (v.hp || a < 0.23)
+          this.actor(
+            v,
+            vx,
+            vy,
+            0.24 * recoil + 0.18 * ev,
+            { stride: -ev, arm: recoil * 0.4 },
+            v.hp ? 1 : 1 - ease(a / 0.23),
+          );
+        this[this.move]();
+        if (!dodged) {
+          this.burst(630, 276, a / 0.42, color, power);
+          if (!v.hp && a > 0.1) {
+            for (let i = 0; i < 5; i++) {
+              const q = (a - 0.11 - 0.065 * i) / 0.57;
+              if (q > 0 && q < 1) {
+                let x = 650 + Math.sin(17 * i) * 48,
+                  y = 266 + i * 13 - 60 * q;
+                oval(c, "#151f37a0", x, y, 46 * (1 - q), 44 * (1 - q));
+                this.burst(x, y, q, i % 2 ? "#ff4920" : "#ffaf24", 0.72);
+              }
+            }
+          }
+        }
+        c.restore();
+        this.cutIn(ms);
+        this.hud(ms);
+      }
+      hud(ms) {
+        const { c, u, v, w, a, color, damage: d } = this;
+        c.save();
+        const text = (s, x, y, size, k = "white", align = "left") => {
+          c.font = "900 " + size + 'px "PingFang SC",sans-serif';
+          c.fillStyle = k;
+          c.textAlign = align;
+          c.fillText(s, x, y);
+        };
+        B(c, 0, 0, 800, 62, "#050e20eb");
+        B(c, 0, 416, 800, 64, "#050e20f7");
+        for (const unit of [u, v]) {
+          const x = unit.bad ? 478 : 22,
+            k = unit.bad ? "#ff655c" : "#55eece",
+            hp =
+              unit === v
+                ? Math.round(
+                    this.before + (v.hp - this.before) * ease(a / 0.29),
+                  )
+                : unit.hp;
+          text(unit.name, x, 31, 23, k);
+          text(hp + " / " + unit.max, x + 300, 30, 19, "white", "right");
+          B(c, x, 41, 300, 9, "#23314c");
+          if (unit === v)
+            B(c, x, 41, (300 * this.before) / v.max, 9, "#ffc776");
+          B(c, x, 41, (300 * hp) / unit.max, 9, k);
+        }
+        text(
+          this.counter ? "反击" : this.special ? "必杀" : "攻击",
+          400,
+          39,
+          20,
+          this.special ? gold : color,
+          "center",
+        );
+        B(c, 0, 416, 800 * clamp(ms / this.duration), 3, color);
+        text(w.n, 26, 457, 29, color);
+        text(
+          u.name + "   /   " + u.pilot + (this.heat ? "   热血" : ""),
+          176,
+          456,
+          19,
+        );
+        text(
+          this.preview ? "点击重播" : "点击跳过",
+          772,
+          455,
+          18,
+          "#adbed9",
+          "right",
+        );
+        if (a >= 0) {
+          const x = u.bad ? 160 : 640,
+            y = 158 - 20 * ease(a / 0.3);
+          c.font = "italic 1000 51px sans-serif";
+          c.textAlign = "center";
+          c.lineWidth = 8;
+          c.strokeStyle = "#0a0c20";
+          c.lineJoin = "round";
+          const n = d ? "-" + d : "必闪";
+          c.strokeText(n, x, y);
+          c.fillStyle = d ? gold : "#65fafa";
+          c.fillText(n, x, y);
+          if (!v.hp && a > 0.21)
+            text("击  破", x, y + 38, 26, "#ffda93", "center");
+        }
+        c.restore();
+      }
+      // Close combat. Hit time is t = 1; recovery uses real seconds.
+      advance(start, end) {
+        return (
+          ease((this.t - start) / (end - start)) *
+          (1 - ease((this.a - 0.12) / 0.41))
+        );
+      }
+      saber() {
+        const d = this.advance(0.23, 0.9),
+          s = ease((this.t - 0.78) / 0.34);
+        this.pose(
+          149 + 311 * d,
+          288 - 48 * Math.sin(d * Math.PI),
+          0.21 * d,
+          s,
+          d,
+          d * (1 - s),
+        );
+        const x = this.x + 63,
+          y = this.y + 9;
+        this.sword(x, y, -1.56 + 2.46 * s, 146 * ease(this.t / 0.32), 12);
+        if (s > 0 && this.a < 0.22)
+          this.sweep(
+            x,
+            y,
+            -1.6,
+            -1.56 + s * 2.46,
+            119,
+            42 * (1 - ease(this.a / 0.22)),
+          );
+      }
+      arc() {
+        const t = this.t,
+          d = this.advance(0.3, 0.87);
+        this.pose(
+          148 + 307 * d,
+          288 - 105 * Math.sin(d * Math.PI),
+          -0.21 * d,
+          0.7 * d,
+          -d,
+          d,
+        );
+        for (let i of [-1, 1]) {
+          const a = i * (1.46 - 2.33 * ease((t - 0.75) / 0.37)),
+            x = this.x + 55,
+            y = this.y + 6;
+          this.sword(x, y, a, 151, 9, i === 1 ? "#88fcff" : this.color);
+          if (t > 0.77 && this.a < 0.21) {
+            this.sweep(x, y, i * 1.48, a, 114, 24);
+            this.bolt(x, y, x + 133 * Math.cos(a), y + 133 * Math.sin(a), i);
+          }
+        }
+        if (this.a >= 0 && this.a < 0.32 && this.damage)
+          for (let i = 0; i < 6; i++)
+            this.bolt(
+              640,
+              275,
+              640 + 96 * Math.cos(i * 1.05),
+              275 + 96 * Math.sin(i * 1.05),
+              i,
+            );
+      }
+      punch() {
+        const d = this.advance(0.45, 0.99),
+          q = ease((this.t - 0.74) / 0.25) * (1 - ease(this.a / 0.28));
+        this.pose(
+          152 - 34 * Math.sin(d * Math.PI) + 355 * d,
+          288 + 14 * Math.sin(d * Math.PI),
+          0.34 * d,
+          q,
+          d,
+          d,
+        );
+        const x = this.x + 55 + 44 * q,
+          y = 283;
+        this.line([this.x + 31, 291, x, y], "#26334c", 33);
+        this.fill(
+          "#f28c22",
+          x - 25,
+          y - 24,
+          x + 17,
+          y - 27,
+          x + 30,
+          y,
+          x + 15,
+          y + 23,
+          x - 26,
+          y + 19,
+        );
+        for (let j = -1; j <= 1; j++)
+          B(this.c, x + 4, y + 12 * j - 5, 22, 9, "#ffe29e");
+        this.glow(x, y, 60, this.color, d);
+        if (q > 0)
+          for (let i = 1; i <= 3; i++)
+            this.ring(
+              x + 15 - i * 36,
+              y,
+              26 + 13 * i,
+              "#ffe6a6",
+              4 * q,
+              0.32,
+              1.57,
+            );
+      }
+      claw() {
+        const t = this.t,
+          d = this.advance(0.16, 0.92),
+          s = ease((t - 0.81) / 0.32);
+        this.pose(
+          150 + 319 * d,
+          288 - 64 * Math.sin(d * Math.PI) + 16 * d,
+          0.3 * d,
+          d,
+          -d,
+          d * 0.45,
+        );
+        for (let j = -1; j <= 1; j++) {
+          const x = this.x + 63 + j * 13,
+            y = this.y - 9 + j * 14;
+          this.fill(
+            "#fed5bf",
+            x,
+            y - 7,
+            x + 95,
+            y - 82 + 130 * s,
+            x + 50,
+            y - 24 + 60 * s,
+            x,
+            y + 6,
+          );
+          if (s && this.a < 0.23)
+            this.sweep(x, y, -1.4, -1.4 + 2.6 * s, 105, 13);
+        }
+      }
+      dagger() {
+        const t = this.t,
+          d = this.advance(0.53, 0.94),
+          s = ease((t - 0.8) / 0.2);
+        this.pose(
+          157 + 342 * d,
+          288 + 14 * d - 9 * Math.sin(t * Math.PI),
+          0.28 * d,
+          d,
+          d,
+          d * 1.3,
+        );
+        this.sword(this.x + 69, this.y + 5, -0.15, 92, 16);
+        if (s && this.a < 0.2) {
+          const x = this.x + 30;
+          this.ribbon((q) => [x - 210 + 421 * q, 326 - 65 * q], 15, this.color);
+          this.ray(x - 30, 297, x + 139, 267, 4);
+        }
+      }
+      crescent() {
+        const d = this.advance(0.31, 0.92),
+          q = ease((this.t - 0.68) / 0.52);
+        this.pose(
+          152 + 268 * d,
+          288 - 91 * Math.sin(d * Math.PI),
+          -0.38 * d,
+          0.6 * d,
+          d,
+          d,
+        );
+        const x = this.x + 54,
+          y = this.y - 5;
+        this.sword(x, y, 1.71 - 3.07 * q, 201, 20);
+        if (this.t > 0.68 && this.a < 0.34) {
+          for (let j = 0; j < 3; j++)
+            this.sweep(
+              x,
+              y,
+              1.72,
+              1.71 - 3.07 * q,
+              148 + j * 18,
+              j ? 9 : 54 * (1 - ease(this.a / 0.34)),
+            );
+        }
+      }
+      ram() {
+        const d = this.advance(0.44, 1),
+          q = ease(this.t / 0.42) * (1 - ease(this.a / 0.36));
+        this.pose(148 - 34 * q + 384 * d, 288 + 8 * q, 0.33 * q, q, d, d);
+        const x = this.x + 45,
+          y = this.y;
+        this.fill(
+          "#19243e",
+          x - 12,
+          y - 59,
+          x + 21,
+          y - 48,
+          x + 49,
+          y + 2,
+          x + 26,
+          y + 59,
+          x - 16,
+          y + 48,
+        );
+        for (let i = -1; i < 2; i++)
+          this.line(
+            [
+              x + 3,
+              y + 29 * i - 12,
+              x + 24,
+              y + 29 * i,
+              x + 3,
+              y + 29 * i + 12,
+            ],
+            gold,
+            8,
+          );
+        if (this.t > 0.43 && this.a < 0.19)
+          for (let i = 0; i < 17; i++) {
+            let k = (this.t * 5 + i / 17) % 1;
+            this.line(
+              [x - 200 * k, 360 - 12 * k, x - 200 * k - 82, 360 - 36 * k],
+              "#ffd98b",
+              2,
+            );
+          }
+      }
+      hammer() {
+        const d = this.advance(0.33, 0.92),
+          q = ease((this.t - 0.8) / 0.25);
+        this.pose(
+          148 + 318 * d,
+          288 - 141 * Math.sin(d * Math.PI),
+          0.24 * d,
+          d,
+          -d,
+          d,
+        );
+        const c = this.c;
+        c.save();
+        c.translate(this.x + 55, this.y - 7);
+        c.rotate(-1.98 + 2.49 * q);
+        this.line([0, 0, 125, 0], "#18203b", 24);
+        this.line([0, 0, 125, 0], gold, 6);
+        this.fill(
+          "#242943",
+          86,
+          -47,
+          141,
+          -47,
+          155,
+          -26,
+          155,
+          36,
+          143,
+          51,
+          84,
+          51,
+          72,
+          33,
+          72,
+          -35,
+        );
+        B(c, 73, 26, 82, 16, gold);
+        B(c, 73, -40, 82, 10, "#e28829");
+        this.ring(113, 0, 23, gold, 7);
+        this.glow(113, 0, 47);
+        c.restore();
+        if (this.a >= 0)
+          for (let j = 0; j < 4; j++)
+            this.ring(
+              637,
+              351,
+              440 * (this.a - j * 0.074),
+              this.color,
+              6 * (1 - ease(this.a / 0.73)),
+              0.17,
+            );
+      }
+      inferno() {
+        const t = this.t,
+          d = this.advance(0.56, 0.96),
+          s = ease((t - 0.86) / 0.24);
+        this.pose(
+          152 + 297 * d,
+          288 - 134 * Math.sin(Math.PI * d),
+          -0.12 + 0.44 * d,
+          s,
+          d,
+          d,
+        );
+        const x = this.x + 61,
+          y = this.y;
+        const a =
+          -1.47 - 1.18 * Math.sin(Math.PI * clamp((t - 0.12) / 0.72)) + 2.5 * s;
+        for (let i = 0; i < 31; i++) {
+          const p = (i / 31 + t * 2) % 1,
+            r = p * 180;
+          const X = x + r * Math.cos(a),
+            Y = y + r * Math.sin(a);
+          const h = 26 + 31 * Math.sin(p * Math.PI);
+          this.fill(
+            i % 2 ? "#ff5213bd" : "#ffb529c9",
+            X - 13,
+            Y,
+            X - h * (0.5 + (i % 3) * 0.4),
+            Y - h,
+            X + 11,
+            Y - 4,
+          );
+          this.glow(X, Y, 21, "#fa491a", 0.45);
+        }
+        this.sword(x, y, a, 188, 21, "#ffcc46");
+        if (t > 0.86 && this.a < 0.44) {
+          const r = 141 + this.a * 115;
+          for (let i = 0; i < 4; i++)
+            this.sweep(
+              x,
+              y,
+              -1.54,
+              a,
+              r + i * 17,
+              i ? 9 : 76 * (1 - ease(this.a / 0.44)),
+              i % 2 ? "#ffda4d" : "#ff5312",
+            );
+        }
+        if (this.a >= 0)
+          for (let j = -2; j <= 2; j++) {
+            const e = (this.a - 0.037 * Math.abs(j)) / 0.59;
+            if (e >= 0 && e < 1) {
+              const X = 643 + 38 * j,
+                h = (280 * Math.sin(Math.PI * e)) / (1 + Math.abs(j) * 0.42);
+              this.ribbon(
+                (p) => [X + 22 * Math.sin(p * 6 + e * 8), 364 - p * h],
+                54,
+                "#ff4f16da",
+              );
+              this.ribbon(
+                (p) => [X + 12 * Math.sin(p * 6 + e * 8), 364 - p * h * 0.84],
+                22,
+                "#ffed62",
+              );
+              this.glow(X, 328, h * 0.36, "#ff7030");
+            }
+          }
+      }
+      // Ranged combat
+      pulse() {
+        const t = this.t,
+          q = clamp((t - 0.46) / 0.54);
+        this.pose(
+          151 - 13 * Math.sin(q * Math.PI),
+          288,
+          -0.075 * q,
+          ease(t / 0.35),
+        );
+        this.gun(this.x + 62, 284, -0.024, 79);
+        if (t < 0.46) this.charge(292, 282, t / 0.46, 21);
+        if (t > 0.46 && this.a < 0.19)
+          for (let n = 0; n < 3; n++) {
+            const x = 298 + ((t - 0.46) / 0.54 - n * 0.14) * 335;
+            if (x < 302 || x > 657) continue;
+            this.ray(x - 45, 282, x, 282, 10);
+            this.ring(x, 282, 15, this.color, 2, 0.48, Math.PI / 2);
+            this.glow(x, 282, 34);
+          }
+      }
+      rapid() {
+        let t = this.t,
+          q = (t * 12) % 1;
+        this.pose(147 - 8 * q, 287, -0.05 * q, 1);
+        this.gun(this.x + 58, 286, 0, 74, 0.85);
+        if (t > 0.2 && t < 1.08) this.spark(291, 286, 34 * (1 - q));
+        for (let j = 0; j < 7; j++) {
+          let p = (t - 0.21 - j * 0.094) / 0.24,
+            h = 260 + j * 9;
+          if (p > 0 && p < 1)
+            this.ray(
+              287 + 295 * p,
+              286 + (h - 286) * p,
+              330 + 295 * p,
+              286 + (h - 286) * p,
+              4,
+            );
+          if (this.damage && p > 1)
+            this.burst(614, h, (p - 1) * 0.94, this.color, 0.25);
+        }
+      }
+      cannon() {
+        const t = this.t,
+          k = ease((t - 0.61) / 0.055) * (1 - ease((t - 0.68) / 0.36));
+        this.pose(150 - 25 * k, 291 + 6 * k, -0.14 * k, 1, -0.35);
+        this.gun(this.x + 46, 270, -0.035, 118, 1.55);
+        if (t < 0.61) this.charge(317, 265, t / 0.61);
+        else {
+          this.burst(313, 266, (t - 0.61) / 0.36, "#ffe27f", 0.65);
+          const q = (t - 0.61) / 0.39;
+          if (q < 1) {
+            const x = 314 + 320 * q,
+              y = 266 + 16 * q;
+            this.ray(x - 88, y - 5, x, y, 27);
+            this.glow(x, y, 55);
+            oval(this.c, "#fff4c5", x, y, 24, 12);
+          }
+          this.ring(291, 266, 130 * q, "#f8dcba", 4 * (1 - q), 0.3, 1.6);
+        }
+      }
+      rocket(path, q, k, size = 1) {
+        if (q <= 0) return;
+        if (q > 1) {
+          if (this.damage)
+            this.burst(...path(1), (q - 1) * 2.3, k, 0.55 * size);
+          return;
+        }
+        const tail = (t) => path(Math.max(0, q - 0.56 * (1 - t)));
+        this.ribbon(tail, 14 * size, k + "96");
+        this.ribbon(tail, 4 * size, "#fff");
+        const [x, y] = path(q),
+          [x0, y0] = path(q - 0.01),
+          c = this.c;
+        this.glow(x, y, 25 * size, k);
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.atan2(y - y0, x - x0));
+        c.scale(size, size);
+        this.fill("#e5ecfa", -19, -6, 3, -6, 15, 0, 3, 6, -19, 6, -13, 0);
+        this.fill("#ec4839", 2, -6, 15, 0, 2, 6);
+        this.ray(-17, 0, -32, 0, 5, k);
+        c.restore();
+      }
+      missiles() {
+        const t = this.t;
+        this.pose(
+          153,
+          288 - 46 * Math.sin(Math.PI * clamp(t)),
+          0.06,
+          0.45,
+          -0.54,
+        );
+        for (let i = 0; i < 3; i++) {
+          const h = [126, 62, -44][i];
+          this.rocket(
+            (p) => [207 + 424 * p, 218 + 64 * p - h * 4 * p * (1 - p)],
+            (t - 0.14 - i * 0.115) / 0.63,
+            ["#ffc557", "#ff9732", "#f87536"][i],
+          );
+        }
+      }
+      grenade() {
+        const t = this.t,
+          q = (t - 0.3) / 0.7;
+        this.pose(150, 288, -0.13 * Math.sin(Math.PI * clamp(q)), 1);
+        this.gun(this.x + 52, 282, -0.92, 74, 1.6);
+        if (q > 0 && q < 1) {
+          const path = (p) => [246 + 388 * p, 226 + 69 * p - 529 * p * (1 - p)];
+          for (let j = 0; j < 20; j++) {
+            const p = q - j * 0.022;
+            if (p > 0)
+              oval(this.c, "#d6edc4a1", ...path(p), 6 - j * 0.25, 6 - j * 0.25);
+          }
+          const [x, y] = path(q);
+          this.glow(x, y, 37);
+          oval(this.c, "#304622", x, y, 15, 15);
+          this.ring(x, y, 11, this.color, 4, 0.37, t * 11);
+        }
+        if (this.a > 0 && this.a < 0.64)
+          for (let i = 0; i < 10; i++) {
+            const p = clamp(this.a * 2),
+              x = 637 + (i - 5) * p * 53,
+              y = 294 + 67 * p - ((i % 3) + 1) * 225 * p * (1 - p);
+            this.ray(x, y, x + 5, y - 10, 6);
+            this.burst(x, y, (this.a - 0.46) / 0.22, "#ffc95b", 0.36);
+          }
+      }
+      sniper() {
+        const t = this.t,
+          q = clamp((t - 0.86) / 0.14);
+        this.pose(151 - 13 * Math.sin(q * Math.PI), 296, -0.065, 1, -0.42);
+        this.gun(this.x + 58, 266, 0, 156, 0.73);
+        B(this.c, 239, 241, 50, 11, "#0f172e");
+        B(this.c, 280, 243, 8, 7, this.color);
+        if (t < 0.88) {
+          const x = 638 - 157 * (1 - ease(t / 0.64)),
+            y = 266 + 85 * (1 - ease(t / 0.7)),
+            r = 37 + 61 * (1 - ease(t / 0.7));
+          this.line([358, 266, x, y], this.color, 1);
+          this.ring(x, y, r, this.color, 3);
+          this.ring(x, y, 8, "white", 1);
+          for (let i = 0; i < 4; i++) {
+            let a = (i * tau) / 4;
+            this.line(
+              [
+                x + Math.cos(a) * 14,
+                y + Math.sin(a) * 14,
+                x + Math.cos(a) * (r + 17),
+                y + Math.sin(a) * (r + 17),
+              ],
+              this.color,
+              3,
+            );
+          }
+        } else if (this.a < 0.24) {
+          this.ray(
+            340,
+            266,
+            367 + 460 * q,
+            266,
+            10 * (1 - ease(this.a / 0.24)),
+          );
+          this.spark(358, 266, 50 * (1 - ease(this.a / 0.2)));
+        }
+      }
+      rail() {
+        const t = this.t;
+        this.pose(
+          148 - 19 * Math.sin(Math.PI * clamp((t - 0.83) / 0.43)),
+          288,
+          -0.08,
+          0.94,
+        );
+        for (const s of [-1, 1])
+          this.gun(this.x + 43, 274 + s * 19, 0, 103, 0.64);
+        if (t < 0.87) {
+          this.bolt(223, 251, 301, 293, 1);
+          this.bolt(223, 293, 301, 251, 3);
+          this.charge(302, 273, t / 0.87, 43);
+        }
+        for (let j = 0; j < 4; j++) {
+          const q =
+            ease((t - 0.26 - j * 0.11) / 0.17) *
+            (1 - ease((this.a - 0.03 * j) / 0.36));
+          this.ring(352 + j * 68, 274, 46 * q, this.color, 4, 0.3, Math.PI / 2);
+        }
+        if (t > 0.86 && this.a < 0.28) {
+          let x = 309 + 470 * clamp((t - 0.86) / 0.19);
+          this.ray(301, 274, x, 274, 26 * (1 - ease(this.a / 0.28)));
+          this.bolt(301, 274, x, 274, 3);
+        }
+      }
+      meteor() {
+        const t = this.t,
+          lift = ease(t / 0.44) * (1 - ease(this.a / 0.59));
+        const bodyX = 150 + 56 * lift,
+          bodyY = 288 - 108 * lift;
+        for (let i = 0; i < 6; i++) {
+          const k = i % 2 ? "#80fcff" : "#9890ff",
+            x = bodyX - 25,
+            y = bodyY + (i - 3) * 17;
+          this.ribbon(
+            (q) => [
+              x - 194 * q * lift,
+              y + (i - 2.5) * 45 * q * lift + Math.sin(q * 11 + t * 12) * 6,
+            ],
+            12 * lift,
+            k,
+          );
+        }
+        this.pose(bodyX, bodyY, -0.19 * lift, lift, -lift);
+        for (let j = 0; j < 13; j++) {
+          const q = (t - 0.31 - 0.022 * j) / 0.48;
+          const sx = 115 + 45 * j,
+            sy = -44 - (j % 4) * 27;
+          if (t > 0.19 + j * 0.02 && q < 0)
+            this.ray(this.x + 30, this.y - 20, sx, sy, 4, kFor(j));
+          const path = (p) => [
+            sx + (635 + 34 * Math.sin(j * 5) - sx) * p,
+            sy + (284 + 28 * Math.cos(j * 5) - sy) * p,
+          ];
+          this.rocket(path, q, kFor(j), 0.77);
+          if (q > 0 && q < 1) this.spark(...path(q), 18);
+        }
+        function kFor(i) {
+          return ["#64eaff", "#c893ff", "#ffdd86"][i % 3];
+        }
+      }
+      fault() {
+        const t = this.t,
+          k = clamp((t - 0.54) / 0.16);
+        this.pose(
+          148 - 17 * Math.sin(k * Math.PI),
+          293 + 6 * k,
+          -0.09,
+          0.7,
+          -0.55,
+        );
+        for (let j of [-1, 1])
+          this.gun(this.x + 48, 251 + 21 * j, 0.76, 125, 1.07);
+        if (t < 0.56) this.charge(283, 335, t / 0.56, 46);
+        if (t > 0.56) {
+          this.ray(265, 319, 301, 377, 54 * (1 - ease((t - 0.56) / 0.2)));
+          this.burst(295, 364, (t - 0.56) / 0.34, "#ff9026", 0.8);
+        }
+        for (let i = 0; i < 10; i++) {
+          const x = 302 + i * 45,
+            y = 362 + Math.sin(i * 25) * 12,
+            q = (t - 0.6 - i * 0.05) / 0.41;
+          if (q <= 0 || q >= 1) continue;
+          const h = (77 + 18 * i) * Math.sin(Math.PI * q);
+          this.ray(x - 40, y, x + 30, y - 13, 12);
+          this.fill("#ff4807", x - 32, y, x + 7, y - h, x + 40, y);
+          this.fill("#fff088", x - 19, y, x + 7, y - h * 0.9, x + 14, y);
+          this.glow(x, y - h * 0.5, h * 0.45);
+          for (let j = 0; j < 3; j++) {
+            const a = x + q * (((i * j * 21) % 82) - 41),
+              b = y - h * (1.08 + 0.25 * j);
+            this.fill(
+              "#253449",
+              a - 14,
+              b - 5,
+              a + 6,
+              b - 18,
+              a + 17,
+              b + 10,
+              a - 6,
+              b + 13,
+            );
+            this.line([a + 17, b + 10, a - 6, b + 13], gold, 3);
+          }
+        }
+      }
+      voidBeam() {
+        const t = this.t,
+          q = ease(t / 0.76) * (1 - ease((t - 0.78) / 0.21));
+        this.pose(
+          136,
+          288 - 35 * ease(t / 0.42) * (1 - ease(this.a / 0.63)),
+          0,
+          0.8,
+          -0.5,
+        );
+        if (q > 0)
+          for (let i = 0; i < 4; i++) {
+            const a = t * 6 + (i * tau) / 4;
+            this.line(
+              [158, 254, 319 + Math.cos(a) * 92, 254 + Math.sin(a) * 92],
+              this.color + "88",
+              4 * q + 0.01,
+            );
+          }
+        if (q > 0) {
+          this.glow(319, 254, 160 * q);
+          oval(this.c, "#070313", 319, 254, 73 * q, 73 * q);
+          for (let j = 0; j < 4; j++)
+            this.ring(
+              319,
+              254,
+              (83 + j * 10) * q,
+              j % 2 ? "#ffbbcf" : this.color,
+              4,
+              0.36,
+              t * 4 + j,
+            );
+        }
+        if (t > 0.83 && this.a < 0.48) {
+          const x = 319 + 560 * clamp((t - 0.83) / 0.25),
+            w =
+              105 *
+              ease((t - 0.83) / 0.17) *
+              (1 - ease((this.a - 0.11) / 0.35));
+          this.ray(260, 254, x, 254, w);
+          this.line([270, 254, x, 254], "#260625", w * 0.27 + 0.1);
+          for (let j of [-1, 1])
+            this.bolt(
+              255,
+              254 + j * w * 0.45,
+              x,
+              254 + j * w * 0.45,
+              j,
+              "#ff96fe",
+            );
+        }
+      }
+      cutIn(ms) {
+        const { c, u, w, color } = this,
+          t = ms / this.hit;
+        if (!this.special || t >= 0.45) return;
+        const shift =
+          970 * (1 - ease(t / 0.11)) - 970 * ease((t - 0.32) / 0.13);
+        c.save();
+        c.translate(shift, 0);
+        c.beginPath();
+        c.moveTo(-20, 184);
+        c.lineTo(840, 83);
+        c.lineTo(840, 285);
+        c.lineTo(-20, 386);
+        c.closePath();
+        c.clip();
+        c.fillStyle = gradient(c, 90, 295, "#050e22", color, "#060b1b");
+        c.fillRect(0, 72, 800, 350);
+        for (let i = 0; i < 35; i++) {
+          const x = ((i * 151) % 1200) - 320 + ((ms * 1.3) % 120);
+          this.line(
+            [x, 112 + i * 8, x + 197, 84 + i * 8],
+            "#ffffff66",
+            (i % 3) + 1,
+          );
+        }
+        c.save();
+        c.translate(159 + t * 100, 443);
+        c.rotate(-0.13);
+        c.scale(31, 31);
+        robot(c, u, -16, -15, false, { arm: 0.2 });
+        c.restore();
+        this.fill("#071024f5", 307, 156, 808, 98, 808, 271, 402, 318);
+        c.fillStyle = "white";
+        c.font = "italic 1000 58px sans-serif";
+        c.fillText(w.n, 436, 260);
+        c.font = "bold 22px sans-serif";
+        c.fillStyle = color;
+        c.fillText(u.name + "   /   " + u.pilot, 442, 188);
+        this.line([-10, 185, 811, 87], color, 9);
+        this.line([-12, 385, 810, 288], color, 9);
+        c.restore();
+      }
+    }
+    // The animation plays from a read-only event. It never advances a turn or
+    // applies damage, so cancelling a preview or skipping a volley is harmless.
+    function playDuel(duel, stop, finished) {
+      const start = performance.now();
+      let last = -1,
+        frame;
+      const cues = [
+        [0, duel.special ? 150 : 380],
+        [duel.hit * 0.52, duel.w.c ? 540 : 280],
+        [duel.hit, duel.damage ? 90 : 920],
+      ];
+      function tick() {
+        const ms = performance.now() - start;
+        if (stop()) {
+          finished();
+          return;
+        }
+        try {
+          for (const [at, hz] of cues) if (last < at && ms >= at) beep(hz);
+          const time = Math.min(duel.duration, ms);
+          if (duel.preview) $("timeline").value = time;
+          duel.frame(time);
+        } catch (e) {
+          console.error("战斗演出失败", e);
+          finished();
+          return;
+        }
+        last = ms;
+        if (ms >= duel.duration) finished();
+        else frame = requestAnimationFrame(tick);
+      }
+      tick();
+      return () => cancelAnimationFrame(frame);
+    }
+    const theater = $("theater");
+    let cancelPreview,
+      previewIndex = 0;
+    // Build the catalog from deployed equipment without touching the current roster.
+    const arsenal = (() => {
+      const demos = new Map();
+      for (let i = 0; i < chapters.length; i++)
+        for (const u of deploy(i, newTeam(4)))
+          if (!demos.has(u.i)) demos.set(u.i, u);
+      const cast = [...demos.values()].sort((a, b) => a.i - b.i);
+      return cast.flatMap((u) =>
+        u.w.map((w) => ({ u, w, v: u.bad ? cast[2] : cast[4] })),
+      );
+    })();
+    function demo(index) {
+      cancelPreview?.();
+      previewIndex = (index + arsenal.length) % arsenal.length;
+      const { u, w, v } = arsenal[previewIndex];
+      const d = w.p;
+      const duel = new Duel(
+        surface("sample", 800, 480, 1.5),
+        u,
+        { ...v, hp: Math.max(0, v.hp - d) },
+        w,
+        v.hp,
+        d,
+        false,
+      );
+      duel.preview = true;
+      const timeline = $("timeline");
+      timeline.max = duel.duration;
+      timeline.oninput = () => {
+        cancelPreview?.();
+        duel.frame(Number(timeline.value));
+      };
+
+      $("demoNumber").textContent =
+        number(previewIndex) + " / " + arsenal.length;
+      $("equipment").value = previewIndex;
+      cancelPreview = playDuel(
+        duel,
+        () => !theater.open,
+        () => {},
+      );
+    }
+    $("equipment").innerHTML = arsenal
+      .map(
+        ({ u, w }, i) =>
+          '<option value="' +
+          i +
+          '">' +
+          u.name +
+          "　" +
+          w.n +
+          (w.c === 35 ? " ★" : "") +
+          "</option>",
+      )
+      .join("");
+    $("equipment").onchange = (e) => demo(Number(e.target.value));
+    $("watch").onclick = () => {
+      if (!busy) {
+        theater.showModal();
+        demo(previewIndex);
+      }
+    };
+    $("closeShow").onclick = () => theater.close();
+    theater.onclose = () => {
+      if (!theater.open) cancelPreview?.();
+    };
+    $("sample").onclick = $("replay").onclick = () => demo(previewIndex);
+    $("prevShow").onclick = () => demo(previewIndex - 1);
+    $("nextShow").onclick = () => demo(previewIndex + 1);
     let skip = false;
     const wait = (n) => new Promise((r) => setTimeout(r, n));
-    async function strike(u, v, w) {
+    async function strike(u, v, w, counter = false) {
+      const before = v.hp,
+        heat = u.effects.heat;
       u.en -= w.c;
       let d = damage(v, w, u);
       delete u.effects.heat;
@@ -3203,131 +4649,18 @@
       );
       if (skip) return;
       $("overlay").innerHTML =
-        '<canvas id="battle" width="256" height="128"></canvas>';
-      let c = surface("battle", 256, 128, 6);
-      beep(230);
-      for (let i = 0; i < 32 && !skip; i++) {
-        let t = i / 31,
-          x = u.bad ? 210 : 46,
-          y = 256 - x,
-          s = u.bad ? -1 : 1,
-          hit = 14,
-          age = i - hit;
-        c.fillStyle = gradient(c, 0, 90, "#234475", "#779fc4", "#ffdba5");
-        c.fillRect(0, 0, 256, 128);
-        oval(c, "#fffad9", 166, 48, 14, 14);
-        for (let z = 0; z < 3; z++) {
-          let pts = [0, 95];
-          for (let j = 0; j <= 256; j += 2)
-            pts.push(
-              j,
-              49 +
-                z * 12 +
-                noise(j + t * 10, z * 50, 22) * 15 +
-                noise(j, z * 30, 5) * 4,
-            );
-          shape(c, ["#6f819c", "#4c6580", "#294563"][z], pts.concat(256, 95));
-        }
-        c.fillStyle = gradient(c, 88, 23, "#37536c", "#162638");
-        c.fillRect(0, 88, 256, 40);
-        for (let j = -4; j < 9; j++)
-          shape(
-            c,
-            null,
-            [128 + j * 26, 88, 128 + j * 51, 110],
-            "#7896af66",
-            0.5,
-          );
-        for (let h of [90, 94, 102])
-          shape(c, null, [0, h, 256, h], "#91a8c144", 0.4);
-        for (let a of [u, v]) {
-          let l = a.bad ? 152 : 10;
-          c.font = "bold 8px sans-serif";
-          c.fillStyle = "white";
-          c.fillText(a.name + "    " + a.hp + " / " + a.max, l, 12);
-          B(c, l, 15, 94, 3, ink);
-          B(c, l, 15, (94 * a.hp) / a.max, 2, a.bad ? "#ff6552" : "#5affad");
-        }
-        function pose(a, X, Y, tilt) {
-          c.save();
-          c.translate(X, Y);
-          c.rotate(tilt);
-          c.scale(1.92, 1.92);
-          robot(c, a, -16, -15, a.bad);
-          c.restore();
-        }
-        let dash = Math.max(0, 1 - Math.abs(age) / 10),
-          kick = age < 0 ? 0 : Math.exp(-age * 0.23);
-        pose(
-          u,
-          x + s * (w.c ? -5 * dash : 111 * dash * dash),
-          71 - 13 * Math.sin(dash * Math.PI),
-          s * dash * 0.17,
-        );
-        if (v.hp || age < 6)
-          pose(v, y + s * kick * 9, 71 - kick * 5, s * kick * 0.35);
-        c.save();
-        c.globalCompositeOperation = "lighter";
-        if (i >= 5 && age <= 0 && w.c) {
-          let h = x + ((y - x) * (i - 5)) / 9;
-          c.shadowBlur = 24;
-          c.shadowColor = u.bad ? "#ff4816" : "#0bcfff";
-          shape(c, null, [h - s * 42, 69, h, 69], c.shadowColor, 5);
-          shape(c, null, [h - s * 35, 69, h, 69], "white", 1.4);
-        }
-        if (!w.c && Math.abs(age) < 4)
-          shape(c, "#ccfaff", [
-            y - s * 30,
-            31,
-            y + s * 5,
-            67,
-            y + s * 30,
-            96,
-            y - s * 3,
-            73,
-          ]);
-        if (age === 0) beep(88);
-        if (age >= 0 && d > 0) {
-          c.globalAlpha = Math.max(0, 1 - age / 15);
-          let size = 9 + age * (v.hp ? 1.5 : 3);
-          let g = c.createRadialGradient(y, 68, 0, y, 68, size);
-          g.addColorStop(0, "white");
-          g.addColorStop(0.4, "#ffad2c");
-          g.addColorStop(1, "#ff451100");
-          oval(c, g, y, 68, size, size);
-          for (let j = 0; j < 24; j++) {
-            let a = j * 2.4,
-              r = (age + 2) * ((j % 5) + 1);
-            shape(
-              c,
-              null,
-              [
-                y + Math.cos(a) * r * 0.6,
-                68 + Math.sin(a) * r * 0.6,
-                y + Math.cos(a) * r,
-                68 + Math.sin(a) * r,
-              ],
-              j % 2 ? "#ffc34a" : "white",
-              1.3,
-            );
-          }
-        }
-        c.restore();
-        if (age >= 0) {
-          c.font = "italic 900 15px sans-serif";
-          c.lineWidth = 2;
-          c.strokeStyle = ink;
-          c.fillStyle = gold;
-          c.strokeText(d ? "-" + d : "必闪", y - 18, 43 - age * 0.63);
-          c.fillText(d ? "-" + d : "必闪", y - 18, 43 - age * 0.63);
-        }
-        B(c, 0, 108, 256, 20, "#0a1627");
-        c.font = "bold 8px sans-serif";
-        c.fillStyle = "white";
-        c.fillText(u.name + "    ▶    " + w.n, 10, 121);
-        c.fillText("点击跳过", 210, 121);
-        await wait(29);
-      }
+        '<canvas id="battle" aria-label="战斗演出，点击跳过"></canvas>';
+      const duel = new Duel(
+        surface("battle", 800, 480, 1.5),
+        u,
+        v,
+        w,
+        before,
+        d,
+        heat,
+        counter,
+      );
+      await new Promise((resolve) => playDuel(duel, () => skip, resolve));
       $("overlay").innerHTML = "";
     }
     async function fight(u, v, w) {
@@ -3335,7 +4668,7 @@
       await strike(u, v, w);
       let r = best(v, u);
       const counter = v.hp && r;
-      if (counter) await strike(v, u, r);
+      if (counter) await strike(v, u, r, true);
       if (!u.bad) battleReward(u, v);
       else if (counter) battleReward(v, u);
       render();
@@ -3565,7 +4898,13 @@
       if (busy) skip = true;
     };
     document.onkeydown = (e) => {
-      if ($("missions").open || archive.open || workshop.open || spirit.open)
+      if (
+        theater.open ||
+        $("missions").open ||
+        archive.open ||
+        workshop.open ||
+        spirit.open
+      )
         return;
       if (
         e.key.toLowerCase() === "s" &&

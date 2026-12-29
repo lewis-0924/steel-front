@@ -34,6 +34,27 @@ vm.runInNewContext(
     `
 (async () => {
   mute = true;
+  // Each playable weapon must have its own render path. Draw times out of
+  // order, as a player can seek backwards in a preview.
+  const weapons = new Set();
+  for (let i = 0; i < chapters.length; i++)
+    for (const unit of deploy(i, newTeam(4)))
+      for (const w of unit.w) weapons.add(w.n);
+  assert.equal(weapons.size, 19);
+  assert.deepEqual(new Set(arsenal.map(a => a.w.n)), weapons);
+  assert.equal(new Set(arsenal.map(a => shots[a.w.n][2])).size, weapons.size);
+  const unmodified = JSON.stringify([units, crew, arsenal]);
+  for (const {u, v, w} of arsenal) {
+    for (const amount of [0, w.p, v.hp]) {
+      const duel = new Duel(ctx("sample"), u, {...v, hp: v.hp - amount}, w,
+        v.hp, amount, true, true);
+      assert.ok(duel.duration > duel.hit && duel.hit > 0);
+      for (const ms of [0, duel.hit * .21, duel.hit * .82, duel.hit,
+        duel.hit + 145, duel.duration, duel.hit * .56]) duel.frame(ms);
+    }
+  }
+  assert.equal(JSON.stringify([units, crew, arsenal]), unmodified);
+  console.log("19 种武器演出、反击、必闪和击破通过");
   // Replay every chapter through the serialized representation, including
   // selection, provisional moves and predictions, before committing an action.
   function cycle() {
