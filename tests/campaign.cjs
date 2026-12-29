@@ -32,74 +32,236 @@ const logic = script
 vm.runInNewContext(
   logic +
     `
-(async()=>{
-mute=true
-// Replay every chapter through the serialized representation, including
-// selection, provisional moves and predictions, before committing an action.
-function cycle(){
- const state=snapshot()
- assert.ok(validBattle(state),mode)
- assert.ok(writeSlot(1,state))
- const reloaded=readSlot(1)
- assert.ok(reloaded.data,reloaded.error)
- restore(reloaded.data)
- assert.equal(JSON.stringify({...snapshot(),time:0}),JSON.stringify({...state,time:0}))
-}
-const initial=snapshot()
-assert.ok(writeSlot(2,initial))
-launch(4)
-assert.equal(readSlot(2).data.level,0)
-localStorage.setItem(slotKey(3),'invalid')
-assert.ok(readSlot(3).error)
-initial.units[0].hp=-1
-assert.ok(!validBattle(initial))
-restore(readSlot(2).data)
-choices[0][1]();pick({x:3,y:5});cycle();cancel()
-assert.equal(active.x,2)
-assert.equal(readSlot(0).data.units[0].x,2)
-const originalCheckpoint=checkpoint
-checkpoint=(...args)=>{
- originalCheckpoint(...args)
- const slot=readSlot(0)
- assert.ok(slot.data,slot.error)
-}
+(async () => {
+  mute = true;
+  // Replay every chapter through the serialized representation, including
+  // selection, provisional moves and predictions, before committing an action.
+  function cycle() {
+    const state = snapshot();
+    assert.ok(validBattle(state), mode);
+    assert.ok(writeSlot(1, state));
+    const reloaded = readSlot(1);
+    assert.ok(reloaded.data, reloaded.error);
+    restore(reloaded.data);
+    assert.equal(
+      JSON.stringify({ ...snapshot(), time: 0 }),
+      JSON.stringify({ ...state, time: 0 }),
+    );
+  }
+  const initial = snapshot();
+  assert.ok(writeSlot(2, initial));
+  launch(4);
+  assert.equal(readSlot(2).data.level, 0);
+  localStorage.setItem(slotKey(3), "invalid");
+  assert.ok(readSlot(3).error);
+  initial.units[0].hp = -1;
+  assert.ok(!validBattle(initial));
+  restore(readSlot(2).data);
+  choices[0][1]();
+  pick({ x: 3, y: 5 });
+  cycle();
+  cancel();
+  assert.equal(active.x, 2);
+  assert.equal(readSlot(0).data.units[0].x, 2);
+  const originalCheckpoint = checkpoint;
+  checkpoint = (...args) => {
+    originalCheckpoint(...args);
+    const slot = readSlot(0);
+    assert.ok(slot.data, slot.error);
+  };
 
-assert.equal(plans.length,chapters.length)
-for(let i=0;i<chapters.length;i++){
-launch(i)
-assert.equal(new Set(units.map(key)).size,units.length)
-assert.ok(units.every(u=>land(u.x,u.y)))
-assert.equal(tile(base.x,base.y),'h')
-assert.ok(terrain.every(row=>row.length===16))
-assert.ok(!check())
-Object.assign(team(true)[0],base);assert.ok(check());assert.ok(!records[i])
-start()
-for(const u of team(false))u.hp=0
-assert.ok(check());assert.ok(!records[i])
-start()
-if(stage.hold){
-round=stage.hold-1;assert.ok(!check(true));round++
-assert.ok(!check());assert.ok(check(true));assert.equal(records[i],round)
-}
-if(stage.target){
-for(const u of team(true))u.hp=0
-assert.ok(!check())
-}
-delete records[i];start()
-for(const [r,j,x,y,v,w] of plans[i]){
-assert.equal(active.i,j);assert.equal(round,r);assert.ok(!busy&&!done)
-cycle();choices[0][1]();cycle();assert.ok(range.has(key({x,y})));pick({x,y});cycle()
-if(v!=null){choices[0][1]();cycle();choices[w][1]();cycle();pick(units[v]);assert.equal(mode,'confirm');cycle();await choices[0][1]()}
-else choices[1][1]()
-if(busy)await new Promise(resolve=>setImmediate(resolve))
-}
-assert.ok(done);assert.equal(records[i],round)
-assert.equal(readSlot(0).data,undefined)
-assert.equal(readSlot(1).data.level,i)
-assert.equal(readSlot(2).data.level,0)
-console.log(stage.name,round)
-}
-})()`,
+  // Exercise each pilot's unlocks, costs, buffs, conversion of pre-growth slots,
+  // action rollback, and settlement without relying on fabricated campaign wins.
+  home = newTeam();
+  launch(0);
+  assert.equal(buy(0, 0), true);
+  assert.equal(buy(0, 1), true);
+  assert.equal(buy(0, 2), true);
+  assert.equal(buy(0, 3), false);
+  assert.equal(crew.cash, 400);
+  assert.equal(active.max, 1780);
+  assert.equal(active.enMax, 75);
+  assert.equal(active.armor, 25);
+  assert.equal(cast(2), false);
+  assert.equal(cast(3), false);
+  assert.equal(cast(0), true);
+  assert.equal(cast(0), false);
+  assert.equal(active.sp, 30);
+  assert.equal(movement(active), 8);
+  cycle();
+  assert.equal(active.effects.speed, true);
+  choices[0][1]();
+  pick({ x: 9, y: 5 });
+  assert.equal(active.x, 9);
+  cycle();
+  cancel();
+  assert.equal(active.x, 2);
+  assert.ok(!buy(0, 0));
+  start();
+  assert.equal(active.sp, 40);
+  assert.equal(active.hp, 1780);
+  assert.equal(active.en, 75);
+  assert.equal(crew.cash, 400);
+  home = newTeam(4);
+  launch(0);
+  assert.equal(buy(0, 3), true);
+  assert.equal(active.w[2].p, 1032);
+  assert.equal(active.w[2].c, 35);
+  active.hp = 500;
+  assert.equal(cast(2), true);
+  assert.equal(active.hp, 500 + Math.ceil(active.max * 0.35));
+  assert.equal(cast(4), true);
+  assert.equal(cast(3), false);
+  const scout = units[4];
+  assert.equal(damage(active, scout.w[1], scout), 110);
+  cycle();
+  assert.equal(active.effects.wall, true);
+  start();
+  assert.equal(cast(1), true);
+  assert.equal(damage(active, units[4].w[1], units[4]), 0);
+  await strike(units[4], active, units[4].w[1]);
+  assert.equal(active.hp, active.max);
+  assert.equal(active.effects.dodge, undefined);
+  start();
+  assert.equal(cast(3), true);
+  assert.equal(cast(5), true);
+  cycle();
+  const beforeShot = snapshot();
+  const shoot = async () => {
+    const foe = units[4];
+    assert.equal(damage(foe, active.w[2], active), 1651);
+    await fight(active, foe, active.w[2]);
+    assert.equal(foe.hp, 0);
+    assert.equal(active.en, 25);
+    assert.equal(active.effects.heat, undefined);
+    assert.equal(active.effects.luck, undefined);
+    assert.equal(crew.cash, 2500);
+    assert.equal(crew.pilots[0].xp, 460);
+  };
+  await shoot();
+  restore(beforeShot);
+  await shoot();
+  start();
+  assert.equal(crew.cash, 1700);
+  assert.equal(crew.pilots[0].xp, 400);
+  home = newTeam();
+  launch(0);
+  levelUp(0, 80);
+  const drone = units[4];
+  drone.x = 3;
+  drone.y = 5;
+  drone.hp = 100;
+  await fight(drone, active, drone.w[0]);
+  assert.equal(drone.hp, 0);
+  assert.equal(crew.pilots[0].xp, 140);
+  assert.equal(active.max, 1690);
+  assert.equal(crew.cash, 3400);
+  levelUp(0, 260);
+  assert.equal(active.w[2].n, "烈焰斩");
+  levelUp(0, 99999);
+  assert.equal(pilotLevel(crew.pilots[0]), 99);
+  assert.equal(active.spMax, 100);
+  assert.equal(crew.pilots[0].xp, 9800);
+  start();
+  assert.equal(crew.pilots[0].xp, 0);
+  assert.equal(crew.cash, 3000);
+  home = newTeam(11);
+  launch(11);
+  const legacy = snapshot();
+  legacy.version = 1;
+  delete legacy.home;
+  delete legacy.crew;
+  delete legacy.started;
+  for (const u of legacy.units) {
+    delete u.effects;
+    delete u.sp;
+  }
+  legacy.units[0].hp -= 240;
+  legacy.units[0].en = 15;
+  assert.ok(validBattle(legacy));
+  home = newTeam();
+  restore(legacy);
+  assert.equal(active.max, 2590);
+  assert.equal(active.hp, 2350);
+  assert.equal(active.en, 15);
+  assert.equal(active.w[0].p, 818);
+  assert.equal(active.sp, 62);
+  cycle();
+  const broken = snapshot();
+  broken.units[0].sp = 1000;
+  assert.ok(!validBattle(broken));
+  home = newTeam();
+  launch(0);
+  console.log("成长、改造、精神与旧档迁移通过");
+
+  assert.equal(plans.length, chapters.length);
+  for (let i = 0; i < chapters.length; i++) {
+    launch(i);
+    const before = clone(home);
+    assert.equal(new Set(units.map(key)).size, units.length);
+    assert.ok(units.every((u) => land(u.x, u.y)));
+    assert.equal(tile(base.x, base.y), "h");
+    assert.ok(terrain.every((row) => row.length === 16));
+    assert.ok(!check());
+    Object.assign(team(true)[0], base);
+    assert.ok(check());
+    assert.ok(!records[i]);
+    start();
+    for (const u of team(false)) u.hp = 0;
+    assert.ok(check());
+    assert.ok(!records[i]);
+    start();
+    if (stage.hold) {
+      round = stage.hold - 1;
+      assert.ok(!check(true));
+      round++;
+      assert.ok(!check());
+      assert.ok(check(true));
+      assert.equal(records[i], round);
+    }
+    if (stage.target) {
+      for (const u of team(true)) u.hp = 0;
+      assert.ok(!check());
+    }
+    delete records[i];
+    home = before;
+    start();
+    for (const [r, j, x, y, v, w] of plans[i]) {
+      assert.equal(active.i, j);
+      assert.equal(round, r);
+      assert.ok(!busy && !done);
+      cycle();
+      choices[0][1]();
+      cycle();
+      assert.ok(range.has(key({ x, y })));
+      pick({ x, y });
+      cycle();
+      if (v != null) {
+        choices[0][1]();
+        cycle();
+        choices[w][1]();
+        cycle();
+        pick(units[v]);
+        assert.equal(mode, "confirm");
+        cycle();
+        await choices[0][1]();
+      } else choices[1][1]();
+      if (busy) await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.ok(done);
+    assert.equal(records[i], round);
+    assert.ok(home.cash >= before.cash + 1000 + i * 100);
+    assert.ok(home.pilots.every((p, j) => p.xp >= before.pilots[j].xp + 25));
+    const settled = clone(home);
+    assert.ok(check());
+    assert.deepEqual(home, settled);
+    assert.equal(readSlot(0).data, undefined);
+    assert.equal(readSlot(1).data.level, i);
+    assert.equal(readSlot(2).data.level, 0);
+    console.log(stage.name, round);
+  }
+})();
+`,
   {
     document,
     localStorage,

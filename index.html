@@ -630,6 +630,227 @@
     <div id="list"></div>
     <p id="note"></p>
   </dialog>
+  <style>
+    .system {
+      border: 1px solid #477599;
+      background: linear-gradient(140deg, #182f4a, #081726);
+      color: #edf6ff;
+      border-radius: 12px;
+      width: min(94vw, 610px);
+      padding: 18px;
+      max-height: 92dvh;
+    }
+    .system::backdrop {
+      background: #020917cf;
+    }
+    .system p,
+    .system small {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .system small {
+      display: block;
+      font-weight: 500;
+    }
+    .system .row {
+      gap: 7px;
+    }
+    #arts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    #arts button {
+      text-align: left;
+      min-height: 98px;
+      padding: 12px;
+    }
+    #arts strong {
+      color: #95e9ff;
+      font-size: 13px;
+    }
+    #arts button:disabled {
+      opacity: 0.68;
+    }
+    #arts b {
+      font-size: 18px;
+    }
+    #arts small {
+      margin: 7px 0 3px;
+    }
+    #frames {
+      display: flex;
+      gap: 7px;
+      margin-top: 14px;
+    }
+    #frames button {
+      flex: 1;
+    }
+    #mech {
+      width: 76px;
+    }
+    #bio {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin: 13px 0;
+    }
+    #bio p {
+      margin: 3px 0;
+    }
+    #skills {
+      color: #9edafb;
+    }
+    #parts {
+      margin: 12px 0;
+    }
+    .part {
+      border-top: 1px solid #304c6b;
+      padding: 9px 0;
+    }
+    .part button {
+      min-width: 110px;
+    }
+    #confirmBuy {
+      position: sticky;
+      bottom: 0;
+      background: #173353;
+      border: 1px solid #efc35e;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    #purchase {
+      margin: 0 0 9px;
+    }
+    #growth {
+      font: 600 13px/1.6 monospace;
+      color: #a5e7ff;
+    }
+    #growth b {
+      display: block;
+    }
+    #reward {
+      font-size: 14px;
+      color: #96f7bf;
+      margin-top: 4px;
+    }
+    #reward:empty {
+      display: none;
+    }
+    #hangarBtn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding: 7px 10px;
+      background: #102f44;
+      border-color: #317792;
+    }
+    #cmd.basic {
+      grid-template-columns: 1fr 1fr;
+    }
+    #cmd.basic button {
+      padding: 9px;
+      text-align: center;
+    }
+    #cmd.basic button:last-child:nth-child(odd) {
+      grid-column: 1/-1;
+    }
+    aside > .box:first-child p {
+      margin: 3px 0 0;
+    }
+    #panel > .row {
+      margin-bottom: 5px;
+    }
+    #stats .bar {
+      margin-bottom: 7px;
+    }
+    #info small {
+      white-space: normal;
+    }
+    #info {
+      white-space: normal;
+    }
+    @media (max-width: 760px) {
+      .system {
+        padding: 12px;
+      }
+      .system h2 {
+        font-size: 16px;
+      }
+      #arts {
+        gap: 6px;
+      }
+      #arts button,
+      #frames button {
+        padding: 7px;
+      }
+      .system small,
+      .system p {
+        font-size: 12px;
+      }
+      #hangarBtn {
+        padding: 6px;
+        gap: 3px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      #growth {
+        font-size: 12px;
+      }
+      #cmd.basic button {
+        padding: 6px 2px;
+      }
+      #cmd.basic .sel:before {
+        content: "";
+      }
+      #panel > .row {
+        gap: 4px;
+      }
+      #msg {
+        font-size: 13px;
+      }
+      #reward {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <dialog id="spirit" class="system" aria-labelledby="spName">
+    <div class="row">
+      <h2 id="spName"></h2>
+      <button id="closeSpirit">返回</button>
+    </div>
+    <div id="arts"></div>
+    <small
+      >点击发动，不消耗行动次数。每回合恢复 5
+      SP。待机不会取消热血、必闪或幸运。</small
+    >
+  </dialog>
+  <dialog id="workshop" class="system" aria-label="机体整备">
+    <div class="row">
+      <h2>机体整备</h2>
+      <b id="wallet"></b><button id="closeWorkshop">返回</button>
+    </div>
+    <div id="frames"></div>
+    <div id="bio">
+      <canvas id="mech"></canvas>
+      <div id="pilotData"></div>
+    </div>
+    <small id="skills"></small>
+    <div id="parts"></div>
+    <div id="confirmBuy" hidden>
+      <p id="purchase"></p>
+      <button id="cancelBuy">取消</button>
+      <button id="acceptBuy" class="sel">确认改造</button>
+    </div>
+    <p id="hangarInfo" role="status"></p>
+    <small
+      >攻击或反击 +20 EXP，击破普通敌机额外 +40，击破指挥机额外 +80。每 100 EXP
+      升一级，最高 99 级。胜利后保留战果，重开或中途换关将放弃本话收益。</small
+    >
+  </dialog>
   <main>
     <header>
       <canvas id="logo" width="26" height="18" style="max-width: 52px"></canvas>
@@ -653,6 +874,7 @@
           <div>
             <b id="speaker"></b>
             <p id="line"></p>
+            <div id="reward" role="status"></div>
           </div>
         </div>
       </article>
@@ -667,6 +889,7 @@
           <p id="goal"></p>
           <p><small>失败条件</small></p>
           <p>基地失守或我军全灭</p>
+          <button id="hangarBtn"><span>整备</span><b id="funds"></b></button>
         </div>
         <div class="box" id="panel">
           <div class="row">
@@ -674,6 +897,7 @@
             <div id="info"></div>
           </div>
           <div id="stats"></div>
+          <div id="growth"></div>
           <div id="cmd"></div>
         </div>
         <button id="end">结束我方回合　≫</button>
@@ -1166,6 +1390,149 @@
         theme: 3,
       },
     ];
+    // The hangar holds the last settled roster. A sortie works on its own copy.
+    const clone = (data) => JSON.parse(JSON.stringify(data));
+    const pilots = [
+      {
+        name: "陆遥",
+        frame: "苍隼",
+        finisher: "烈焰斩",
+        skills: [1, 2, 1, 3, 4, 5],
+      },
+      {
+        name: "夏澄",
+        frame: "流星",
+        finisher: "星雨弹幕",
+        skills: [1, 1, 3, 4, 5, 2],
+      },
+      {
+        name: "铁岩",
+        frame: "重锤",
+        finisher: "裂地重炮",
+        skills: [3, 4, 1, 2, 1, 5],
+      },
+    ];
+    const arts = [
+      ["speed", "加速", 10, "本回合移动力 +3，移动前使用"],
+      ["dodge", "必闪", 15, "完全闪避下一次攻击"],
+      ["heal", "根性", 15, "立即恢复自身 35% 最大 HP"],
+      ["heat", "热血", 25, "下一次攻击或反击造成双倍伤害"],
+      ["wall", "铁壁", 20, "到下个我方回合前，受到的伤害减半"],
+      ["luck", "幸运", 15, "下次击破的资金奖励翻倍"],
+    ];
+    const parts = [
+      ["耐久", "最大 HP", 180, 800],
+      ["能源", "最大 EN", 15, 600],
+      ["装甲", "每次减伤", 25, 1200],
+      ["火力", "全武器威力", 40, 1300],
+    ];
+    function newTeam(rank = 0) {
+      return {
+        cash: 3000,
+        pilots: pilots.map(() => ({ xp: rank * 100, mods: [0, 0, 0, 0] })),
+      };
+    }
+    function validTeam(c) {
+      const bounded = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+      return (
+        c &&
+        bounded(c.cash, Number.MAX_SAFE_INTEGER) &&
+        Array.isArray(c.pilots) &&
+        c.pilots.length === 3 &&
+        c.pilots.every(
+          (p) =>
+            p &&
+            bounded(p.xp, 9800) &&
+            Array.isArray(p.mods) &&
+            p.mods.length === 4 &&
+            p.mods.every((n) => bounded(n, 5)),
+        )
+      );
+    }
+    function pilotLevel(p) {
+      return 1 + Math.floor(p.xp / 100);
+    }
+    function xpText(p) {
+      return p.xp === 9800 ? "MAX" : (p.xp % 100) + " / 100";
+    }
+    function levelUp(i, add) {
+      const pilot = crew.pilots[i],
+        before = pilotLevel(pilot),
+        start = pilot.xp;
+      pilot.xp = Math.min(9800, start + add);
+      const lv = pilotLevel(pilot);
+      let note = pilots[i].name + "　EXP +" + (pilot.xp - start);
+      if (lv > before) {
+        const u = units[i],
+          fresh = deploy(level, crew)[i];
+        if (u.hp) u.hp += fresh.max - u.max;
+        u.sp += fresh.spMax - u.spMax;
+        u.max = fresh.max;
+        u.spMax = fresh.spMax;
+        u.w = fresh.w;
+        note += "　↑ Lv." + lv;
+        for (const [j, required] of pilots[i].skills.entries())
+          if (before < required && required <= lv)
+            note += "　习得" + arts[j][1];
+        if (before < 5 && lv >= 5) note += "　解锁" + pilots[i].finisher;
+      }
+      return note;
+    }
+    function battleReward(ally, foe) {
+      const kill = foe.hp === 0;
+      const elite = [4, 7].includes(foe.i);
+      const amount = kill
+        ? { 3: 400, 4: 1200, 5: 500, 6: 700, 7: 2500 }[foe.i] *
+          (ally.effects.luck ? 2 : 1)
+        : 0;
+      if (kill) delete ally.effects.luck;
+      crew.cash += amount;
+      const details = levelUp(ally.i, 20 + (kill ? (elite ? 80 : 40) : 0));
+      $("reward").textContent =
+        details + (kill ? "　击破" + foe.name + "　资金 +" + amount : "");
+    }
+    function victoryRewards() {
+      const bonus = 1000 + level * 100;
+      crew.cash += bonus;
+      const earned = crew.cash - home.cash;
+      const rows = crew.pilots.map((p, i) => {
+        const old = home.pilots[i];
+        levelUp(i, 25);
+        return (
+          pilots[i].name +
+          "　Lv." +
+          pilotLevel(old) +
+          " → " +
+          pilotLevel(p) +
+          "　EXP +" +
+          (p.xp - old.xp) +
+          (pilotLevel(old) < 5 && pilotLevel(p) >= 5
+            ? "　解锁" + pilots[i].finisher
+            : "") +
+          arts
+            .filter(
+              (a, j) =>
+                pilotLevel(old) < pilots[i].skills[j] &&
+                pilotLevel(p) >= pilots[i].skills[j],
+            )
+            .map((a) => "　" + a[1])
+            .join("")
+        );
+      });
+      home = clone(crew);
+      return (
+        "<br>本话资金 +" +
+        earned +
+        "（含通关 " +
+        bonus +
+        "）<br>" +
+        rows.join("<br>")
+      );
+    }
+    let home = newTeam(),
+      crew,
+      started = false,
+      victorious = false;
     let level = 0,
       stage,
       terrain,
@@ -1177,6 +1544,7 @@
       const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
       if (Number.isInteger(data.level) && chapters[data.level])
         level = data.level;
+      home = validTeam(data.home) ? data.home : newTeam(level);
       for (let i = 0; i < chapters.length; i++)
         if (Number.isInteger(data.records?.[i]) && data.records[i] > 0)
           records[i] = data.records[i];
@@ -1185,7 +1553,10 @@
     }
     function save() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ level, records }));
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({ level, records, home }),
+        );
         saved = true;
       } catch {
         saved = false;
@@ -1226,7 +1597,7 @@
               m.name +
               "<br>" +
               m.brief +
-              "<br>出击将清空当前自动档，手动档保留。",
+              "<br>换关将放弃本话未结算的经验、资金和自动档，手动档保留。",
             "出击",
             () => launch(i),
           );
@@ -1674,7 +2045,7 @@
       t: ["铁壁", "重装兵", 1460, 2, "撞击", 510, "榴弹", 270, 2, 6],
       z: ["天穹", "主机", 3950, 2, "震荡锤", 680, "湮灭炮", 510, 4, 7],
     };
-    function deploy(chapterIndex = level) {
+    function deploy(chapterIndex = level, profile = crew) {
       const chapter = chapters[chapterIndex];
       let roster = [
         ["苍隼", "陆遥", 1600, 5, "光束剑", 620, "脉冲枪", 480, 3, 0],
@@ -1685,8 +2056,13 @@
         ...chapter.allies.map(([x, y], i) => [x, y, ...roster[i]]),
         ...chapter.foes.map(([id, x, y]) => [x, y, ...specs[id]]),
       ].map(([x, y, name, pilot, hp, m, n, p, l, q, d, i]) => {
-        const boost = i < 3 ? chapterIndex : 0;
-        hp += boost * 90;
+        const training = profile.pilots[i],
+          boost = training ? pilotLevel(training) - 1 : 0;
+        const [h, e, a, f] = training ? training.mods : [0, 0, 0, 0];
+        hp += boost * 90 + h * 180;
+        const power = boost * 18 + f * 40,
+          energy = 60 + e * 15,
+          spiritMax = training ? Math.min(100, 40 + boost * 2) : 0;
         return {
           x,
           y,
@@ -1697,16 +2073,32 @@
           m,
           i,
           bad: i >= 3,
-          en: 60,
+          en: energy,
+          enMax: energy,
+          armor: a * 25,
+          sp: spiritMax,
+          spMax: spiritMax,
+          effects: {},
           w: [
-            { n, p: p + boost * 18, min: 1, d: 1, c: 0 },
+            { n, p: p + power, min: 1, d: 1, c: 0 },
             {
               n: l,
-              p: q + boost * 18,
+              p: q + power,
               min: i === 2 || i === 5 ? 2 : 1,
               d,
               c: 15,
             },
+            ...(boost >= 4
+              ? [
+                  {
+                    n: pilots[i].finisher,
+                    p: [920, 790, 980][i] + power,
+                    min: [1, 1, 2][i],
+                    d: [2, 4, 5][i],
+                    c: 35,
+                  },
+                ]
+              : []),
           ],
         };
       });
@@ -1759,17 +2151,253 @@
       $("speaker").textContent = a;
       $("line").textContent = b;
     }
-    // Only battle state belongs in slots. Unit specs, weapons and map are rebuilt
-    // from the chapter so loading never replaces campaign records or executable UI.
+    const workshop = $("workshop"),
+      spirit = $("spirit");
+    function effectNames(u) {
+      return arts
+        .filter((a) => u.effects[a[0]])
+        .map((a) => a[1])
+        .join(" ");
+    }
+    function blocked(u, j) {
+      const [key, name, cost] = arts[j],
+        required = pilots[u.i].skills[j];
+      if (pilotLevel(crew.pilots[u.i]) < required)
+        return "Lv." + required + " 解锁";
+      if (u.effects[key]) return "已生效";
+      if (key === "speed" && origin) return "已移动";
+      if (key === "heal" && u.hp === u.max) return "HP 已满";
+      if (u.sp < cost) return "SP 不足";
+      return "";
+    }
+    function cast(j) {
+      const u = active;
+      if (
+        done ||
+        busy ||
+        modal ||
+        mode !== "unit" ||
+        u.bad ||
+        u.used ||
+        !arts[j] ||
+        blocked(u, j)
+      )
+        return false;
+      const [key, name, cost, note] = arts[j];
+      started = true;
+      u.sp -= cost;
+      if (key === "heal")
+        u.hp = Math.min(u.max, u.hp + Math.ceil(0.35 * u.max));
+      else u.effects[key] = true;
+      if (spirit.open) spirit.close();
+      beep(820);
+      say(u.pilot, "「" + name + "」发动！" + note + "。");
+      menu();
+      checkpoint();
+      return true;
+    }
+    function openSpirit() {
+      const u = active;
+      if (done || busy || modal || mode !== "unit" || u.bad || u.used) return;
+      $("spName").textContent =
+        u.pilot +
+        "　Lv." +
+        pilotLevel(crew.pilots[u.i]) +
+        "　SP " +
+        u.sp +
+        " / " +
+        u.spMax;
+      $("arts").innerHTML = arts
+        .map(([key, name, cost, note], j) => {
+          const reason = blocked(u, j);
+          return (
+            '<button id="art-' +
+            key +
+            '" ' +
+            (reason ? "disabled" : "") +
+            '><div class="row"><b>' +
+            name +
+            "</b><span>" +
+            cost +
+            " SP</span></div><small>" +
+            note +
+            "</small>" +
+            (reason ? "<strong>" + reason + "</strong>" : "") +
+            "</button>"
+          );
+        })
+        .join("");
+      Array.from($("arts").children).forEach(
+        (b, i) => (b.onclick = () => cast(i)),
+      );
+      spirit.showModal();
+    }
+    function mayBuy() {
+      return (
+        !busy &&
+        (done
+          ? victorious
+          : !modal && !started && !origin && ["unit", "browse"].includes(mode))
+      );
+    }
+    function price(i, j) {
+      return parts[j][3] * (1 + crew.pilots[i].mods[j]);
+    }
+    function buy(i, j) {
+      if (!mayBuy() || !pilots[i] || !parts[j]) return false;
+      const p = crew.pilots[i],
+        fee = price(i, j);
+      if (p.mods[j] >= 5 || crew.cash < fee) return false;
+      crew.cash -= fee;
+      p.mods[j]++;
+      home = clone(crew);
+      save();
+      const fresh = deploy(level, crew)[i],
+        u = units[i];
+      if (u.hp) u.hp += fresh.max - u.max;
+      u.en += fresh.enMax - u.enMax;
+      Object.assign(u, {
+        max: fresh.max,
+        enMax: fresh.enMax,
+        armor: fresh.armor,
+        w: fresh.w,
+      });
+      render();
+      if (!done) checkpoint();
+      return true;
+    }
+    function hangar(i = active.bad ? 0 : active.i, feedback = "") {
+      const u = units[i],
+        p = crew.pilots[i],
+        lv = pilotLevel(p);
+      $("wallet").textContent = crew.cash.toLocaleString("zh-CN") + " G";
+      $("frames").innerHTML = pilots
+        .map(
+          ({ name, frame }, j) =>
+            '<button class="' +
+            (i === j ? "sel" : "") +
+            '">' +
+            frame +
+            "　Lv." +
+            pilotLevel(crew.pilots[j]) +
+            "</button>",
+        )
+        .join("");
+      Array.from($("frames").children).forEach(
+        (b, j) => (b.onclick = () => hangar(j)),
+      );
+      const preview = ctx("mech");
+      preview.clearRect(0, 0, 32, 32);
+      robot(preview, u, 0, 0);
+      $("pilotData").innerHTML =
+        "<h2>" +
+        u.pilot +
+        "　Lv." +
+        lv +
+        "</h2><p>EXP " +
+        xpText(p) +
+        "　SP 上限 " +
+        u.spMax +
+        "</p><small>" +
+        (lv < 5
+          ? "Lv.5 解锁「" + pilots[i].finisher + "」"
+          : "已解锁「" + pilots[i].finisher + "」") +
+        "</small>";
+      $("skills").textContent = arts
+        .map(
+          (a, j) =>
+            a[1] +
+            (lv >= pilots[i].skills[j] ? " ✓" : " Lv." + pilots[i].skills[j]),
+        )
+        .join("　");
+      const values = [u.max, u.enMax, u.armor, u.w[0].p];
+      $("parts").innerHTML = parts
+        .map(([name, desc, step], j) => {
+          const n = p.mods[j],
+            fee = price(i, j);
+          return (
+            '<div class="row part"><div><b>' +
+            name +
+            "　" +
+            n +
+            "/5</b><small>" +
+            (j === 3 ? "以近战为例" : desc) +
+            "　" +
+            values[j] +
+            (n < 5 ? " → " + (values[j] + step) : "") +
+            '</small></div><button id="upgrade' +
+            j +
+            '" ' +
+            (!mayBuy() || n === 5 || fee > crew.cash ? "disabled" : "") +
+            ">" +
+            (n === 5 ? "已满级" : fee + " G") +
+            "</button></div>"
+          );
+        })
+        .join("");
+      $("parts")
+        .querySelectorAll("button")
+        .forEach(
+          (b, j) =>
+            (b.onclick = () => {
+              const cost = price(i, j);
+              $("purchase").textContent =
+                "花费 " +
+                cost +
+                " G 改造" +
+                u.name +
+                "的" +
+                parts[j][0] +
+                "？" +
+                parts[j][1] +
+                " +" +
+                parts[j][2] +
+                "。";
+              $("confirmBuy").hidden = false;
+              $("acceptBuy").onclick = () => {
+                if (buy(i, j)) {
+                  beep(770);
+                  hangar(
+                    i,
+                    saved
+                      ? "改造完成，剩余 " + crew.cash + " G。"
+                      : "已改造，但浏览器存储失败。",
+                  );
+                }
+              };
+              $("cancelBuy").focus();
+            }),
+        );
+      $("confirmBuy").hidden = true;
+      $("hangarInfo").textContent =
+        feedback ||
+        (mayBuy()
+          ? "选择价格查看改造效果，确认后扣款。改造永久保留在当前进度中。"
+          : "目前只能查看。请在本话首次行动和使用精神前，或胜利后改造。");
+      if (!workshop.open) workshop.showModal();
+    }
+    $("hangarBtn").onclick = () => hangar();
+    $("closeWorkshop").onclick = () => workshop.close();
+    $("closeSpirit").onclick = () => spirit.close();
+    $("cancelBuy").onclick = () => ($("confirmBuy").hidden = true);
+    surface("mech", 32, 32, 5);
+
+    // Store both the pre-sortie team and current rewards. Rebuild weapons on load.
+
     const slotKey = (id) => "steel-front-battle-v1-" + id;
     function snapshot(enemyFrom = null) {
       const state = {
-        version: 1,
+        version: 2,
+        home: clone(home),
+        crew: clone(crew),
+        started,
         level,
         round,
         time: Date.now(),
         enemyFrom,
-        units: units.map(({ x, y, hp, en, used }) => ({
+        units: units.map(({ x, y, hp, en, used, sp, effects }) => ({
+          sp,
+          effects: { ...effects },
           x,
           y,
           hp,
@@ -1797,15 +2425,22 @@
       const int = (x, max) => Number.isSafeInteger(x) && x >= 0 && x <= max;
       if (
         !s ||
-        s.version !== 1 ||
+        ![1, 2].includes(s.version) ||
         !int(s.level, chapters.length - 1) ||
         !int(s.time, 8640000000000000) ||
         !int(s.round, Number.MAX_SAFE_INTEGER) ||
         !s.round
       )
         return false;
+      if (
+        s.version === 2 &&
+        (!validTeam(s.home) ||
+          !validTeam(s.crew) ||
+          typeof s.started !== "boolean")
+      )
+        return false;
       const chapter = chapters[s.level],
-        roster = deploy(s.level);
+        roster = deploy(s.level, s.version === 1 ? newTeam(s.level) : s.crew);
       if (chapter.hold && s.round > chapter.hold) return false;
       const inside = (p) => p && int(p.x, 15) && int(p.y, 9);
       const walkable = (p) =>
@@ -1817,7 +2452,18 @@
         if (
           !walkable(u) ||
           !int(u.hp, roster[j].max) ||
-          !int(u.en, 60) ||
+          !int(u.en, roster[j].enMax) ||
+          (s.version === 2 &&
+            (!int(u.sp, roster[j].spMax) ||
+              !u.effects ||
+              typeof u.effects !== "object" ||
+              Array.isArray(u.effects) ||
+              Object.keys(u.effects).some(
+                (k) =>
+                  !["heat", "speed", "wall", "dodge", "luck"].includes(k) ||
+                  u.effects[k] !== true ||
+                  roster[j].bad,
+              ))) ||
           typeof u.used !== "boolean"
         )
           return false;
@@ -1866,12 +2512,17 @@
         p.origin !== null &&
         (!walkable(p.origin) ||
           ["move", "browse"].includes(p.mode) ||
-          dist(p.origin, u) > selected.m ||
+          dist(p.origin, u) >
+            selected.m + (s.version === 2 && u.effects.speed ? 3 : 0) ||
           (dist(p.origin, u) && occupied.has(key(p.origin))))
       )
         return false;
       if (["aim", "confirm"].includes(p.mode)) {
-        if (!int(p.weapon, 1) || u.en < selected.w[p.weapon].c) return false;
+        if (
+          !int(p.weapon, selected.w.length - 1) ||
+          u.en < selected.w[p.weapon].c
+        )
+          return false;
         if (p.mode === "confirm") {
           const v = s.units[p.target];
           if (
@@ -1929,9 +2580,23 @@
     }
     function restore(s) {
       level = s.level;
-      prepareStage();
-      s.units.forEach(({ x, y, hp, en, used }, i) =>
-        Object.assign(units[i], { x, y, hp, en, used }),
+      // Legacy saves scaled by chapter. Equivalent XP preserves their maximum HP and base power.
+      home = s.version === 1 ? newTeam(level) : clone(s.home);
+      prepareStage(s.version === 1 ? home : s.crew);
+      started =
+        s.version === 1
+          ? s.round > 1 || s.enemyFrom !== null || s.units.some((u) => u.used)
+          : s.started;
+      s.units.forEach(({ x, y, hp, en, used, sp, effects }, i) =>
+        Object.assign(units[i], {
+          x,
+          y,
+          hp,
+          en,
+          used,
+          sp: sp ?? units[i].sp,
+          effects: s.version === 2 ? { ...effects } : {},
+        }),
       );
       round = s.round;
       if (s.enemyFrom !== null) {
@@ -1945,6 +2610,8 @@
       origin = p.origin && pos(p.origin);
       mode = p.mode;
       index = p.index;
+      if (s.version === 1 && mode === "weapon" && index === 2)
+        index = active.w.length;
       if (mode === "move") range = paths(active);
       if (mode === "aim" || mode === "confirm") weapon = active.w[p.weapon];
       if (mode === "confirm") {
@@ -2024,7 +2691,11 @@
                   ? "　已移动"
                   : "")
             : "敌方阶段";
-          detail.textContent = status + "　敌军 " + (alive - allies.length);
+          detail.textContent =
+            status +
+            "　敌军 " +
+            (alive - allies.length) +
+            (data.version === 1 ? "　旧档" : "　" + data.crew.cash + " G");
           const stamp = document.createElement("small");
           stamp.textContent = new Date(data.time).toLocaleString("zh-CN", {
             hour12: false,
@@ -2066,7 +2737,8 @@
         load.onclick = () =>
           askSlot(
             "读取" + slotName(id) + "？",
-            summary(data) + "。当前战局及自动档将被替换。",
+            summary(data) +
+              "。当前战局、等级、资金与改造将回到存档时的进度，最佳回合记录保留。",
             "确认读档",
             () => {
               const latest = readSlot(id);
@@ -2095,7 +2767,10 @@
     $("archiveBtn").onclick = openArchive;
     $("closeArchive").onclick = () => archive.close();
     $("cancelSlot").onclick = () => showSlots();
-    function prepareStage() {
+    function prepareStage(profile = home) {
+      crew = clone(profile);
+      started = victorious = false;
+      $("reward").textContent = "";
       stage = chapters[level];
       terrain = stage.map;
       base = { x: stage.base[0], y: stage.base[1] };
@@ -2128,7 +2803,7 @@
       index = 0;
       render();
     }
-    function paths(u, limit = u.m) {
+    function paths(u, limit = movement(u)) {
       let queue = [{ ...pos(u), cost: 0, path: [] }],
         map = new Map();
       while (queue.length) {
@@ -2155,12 +2830,20 @@
     function best(u, v) {
       return u.w.filter((w) => can(u, v, w)).sort((a, b) => b.p - a.p)[0];
     }
-    function damage(v, w) {
-      return w
-        ? Math.round(
-            w.p * ({ f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1),
-          )
-        : 0;
+    function movement(u) {
+      return u.m + (u.effects.speed ? 3 : 0);
+    }
+    function damage(v, w, attacker) {
+      if (!w || v.effects.dodge) return 0;
+      const terrainFactor =
+        { f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1;
+      return Math.max(
+        1,
+        Math.round(
+          (w.p * (attacker?.effects.heat ? 2 : 1) * terrainFactor - v.armor) *
+            (v.effects.wall ? 0.5 : 1),
+        ),
+      );
     }
     function draw() {
       C.drawImage(bg, 0, 0, 512, 320);
@@ -2253,12 +2936,28 @@
         "</h2><small>" +
         u.pilot +
         " · 移动 " +
-        u.m +
+        movement(u) +
         "</small>";
+      $("hangarBtn").disabled = busy || (!done && !!modal);
+      $("funds").textContent = crew.cash.toLocaleString("zh-CN") + " G";
+      $("growth").innerHTML = u.bad
+        ? ""
+        : "Lv." +
+          pilotLevel(crew.pilots[u.i]) +
+          "　EXP " +
+          xpText(crew.pilots[u.i]) +
+          "<br>SP " +
+          u.sp +
+          " / " +
+          u.spMax +
+          "<b>" +
+          effectNames(u) +
+          "</b>";
+      $("cmd").className = mode === "unit" ? "basic" : "";
       $("stats").innerHTML =
         [
           ["HP", u.hp, u.max, "#56e593"],
-          ["EN", u.en, 60, "#59bcff"],
+          ["EN", u.en, u.enMax, "#59bcff"],
         ]
           .map(
             ([s, h, m, k]) =>
@@ -2301,14 +3000,23 @@
             });
           add("攻击", () => {
             mode = "weapon";
-            say(u.pilot, "选择武器。远程武器消耗 15 EN，相邻时可以使用近战。");
+            say(u.pilot, "选择武器。数值为基础威力，开火前可查看预计伤害。");
             menu();
           });
           add("待机", finish);
+          add("精神", openSpirit);
         } else if (mode === "weapon")
           for (let w of u.w)
             add(
-              w.n + "　" + w.min + (w.d > 1 ? "–" + w.d : "") + " 格　" + w.p,
+              w.n +
+                "　" +
+                w.p +
+                "<br><small>" +
+                w.min +
+                (w.d > 1 ? "–" + w.d : "") +
+                " 格　" +
+                w.c +
+                " EN</small>",
               () => {
                 if (u.en < w.c)
                   return say(u.pilot, "能量不足！每回合恢复 10 EN。");
@@ -2326,6 +3034,7 @@
         else if (mode === "confirm")
           add("开火　" + weapon.n, async () => {
             checkpoint();
+            started = true;
             busy = true;
             mode = "fight";
             render();
@@ -2386,11 +3095,12 @@
     }
     function showForecast() {
       const v = target;
-      let d = damage(v, weapon),
+      let d = damage(v, weapon, active),
         w = best(v, active);
       say(
         "战斗预测",
-        v.name +
+        (effectNames(active) ? effectNames(active) + "　" : "") +
+          v.name +
           " HP " +
           v.hp +
           "　伤害 " +
@@ -2399,7 +3109,7 @@
           (d >= v.hp
             ? "预计击破！"
             : w
-              ? "反击伤害 " + damage(active, w)
+              ? "反击伤害 " + damage(active, w, v)
               : "无法反击"),
       );
     }
@@ -2475,7 +3185,9 @@
     const wait = (n) => new Promise((r) => setTimeout(r, n));
     async function strike(u, v, w) {
       u.en -= w.c;
-      let d = damage(v, w);
+      let d = damage(v, w, u);
+      delete u.effects.heat;
+      delete v.effects.dodge;
       v.hp = Math.max(0, v.hp - d);
       say(
         u.pilot,
@@ -2575,7 +3287,7 @@
             73,
           ]);
         if (age === 0) beep(88);
-        if (age >= 0) {
+        if (age >= 0 && d > 0) {
           c.globalAlpha = Math.max(0, 1 - age / 15);
           let size = 9 + age * (v.hp ? 1.5 : 3);
           let g = c.createRadialGradient(y, 68, 0, y, 68, size);
@@ -2606,8 +3318,8 @@
           c.lineWidth = 2;
           c.strokeStyle = ink;
           c.fillStyle = gold;
-          c.strokeText("-" + d, y - 18, 43 - age * 0.63);
-          c.fillText("-" + d, y - 18, 43 - age * 0.63);
+          c.strokeText(d ? "-" + d : "必闪", y - 18, 43 - age * 0.63);
+          c.fillText(d ? "-" + d : "必闪", y - 18, 43 - age * 0.63);
         }
         B(c, 0, 108, 256, 20, "#0a1627");
         c.font = "bold 8px sans-serif";
@@ -2622,7 +3334,10 @@
       skip = false;
       await strike(u, v, w);
       let r = best(v, u);
-      if (v.hp && r) await strike(v, u, r);
+      const counter = v.hp && r;
+      if (counter) await strike(v, u, r);
+      if (!u.bad) battleReward(u, v);
+      else if (counter) battleReward(v, u);
       render();
     }
     function atGoal(u) {
@@ -2635,6 +3350,7 @@
       );
     }
     function check(endRound = false, arrival = false) {
+      if (done) return true;
       let loss = at(base)?.bad || !team(false).length;
       let win =
         !loss &&
@@ -2648,6 +3364,10 @@
       done = true;
       clearCheckpoint();
       busy = false;
+      victorious = !!win;
+      let payout = win
+        ? victoryRewards()
+        : "<br>本话未结算，重试将恢复出击前的队伍。";
       if (win) {
         records[level] = Math.min(records[level] || Infinity, round);
         save();
@@ -2671,6 +3391,7 @@
           " / " +
           chapters.length +
           (win ? "　最佳 " + records[level] + " 回合" : "") +
+          payout +
           (!saved ? "　未存盘" : ""),
         win && !last ? "下一话" : "重新挑战",
         win && !last ? () => launch(level + 1) : start,
@@ -2679,11 +3400,19 @@
       button.textContent = "战役选关";
       button.onclick = list;
       $("yes").after(button);
+      if (win) {
+        const dock = document.createElement("button");
+        dock.textContent = "机体整备";
+        dock.onclick = () => hangar(0);
+        $("yes").after(dock);
+      }
       return true;
     }
     function finish() {
       if (check(false, atGoal(active))) return;
+      started = true;
       active.used = true;
+      delete active.effects.speed;
       origin = null;
       busy = false;
       if (team(false).every((u) => u.used)) enemy();
@@ -2695,6 +3424,7 @@
     }
     async function enemy(from = stage.allies.length) {
       if (check(false, team(false).some(atGoal))) return;
+      started = true;
       bad = busy = true;
       mode = "enemy";
       origin = null;
@@ -2761,13 +3491,16 @@
       round++;
       for (let u of units) {
         u.used = false;
-        u.en = Math.min(60, u.en + 10);
+        u.en = Math.min(u.enMax, u.en + 10);
+        u.sp = Math.min(u.spMax, u.sp + 5);
+        delete u.effects.wall;
+        delete u.effects.speed;
       }
       select(team(false)[0]);
       checkpoint();
       say(
         "作战司令部",
-        "第 " + round + " 回合，能量恢复 10 点。继续守住基地！",
+        "第 " + round + " 回合，恢复 10 EN 和 5 SP。继续守住基地！",
       );
     }
     function closeBox() {
@@ -2803,12 +3536,17 @@
         stage.goal +
           "。" +
           stage.tip +
-          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 双方自动反击一次，远程耗 15 EN，每回合恢复 10。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。",
+          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 自动反击一次。精神指令消耗 SP，不占行动。<br>开局可点整备改造机体，战果胜利后保留。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。",
         "明白",
         render,
       );
     $("reset").onclick = () =>
-      box("重新开始", "当前战局和自动档将清空，手动档保留。", "重开", start);
+      box(
+        "重新开始",
+        "重开将放弃本话经验、资金和自动档。出击前的改造与手动档保留。",
+        "重开",
+        start,
+      );
     $("end").onclick = () =>
       box("结束回合", "剩余机体将待机，已移动的位置会保留。", "确定", enemy);
     $("sound").onclick = () => {
@@ -2827,7 +3565,8 @@
       if (busy) skip = true;
     };
     document.onkeydown = (e) => {
-      if ($("missions").open || archive.open) return;
+      if ($("missions").open || archive.open || workshop.open || spirit.open)
+        return;
       if (
         e.key.toLowerCase() === "s" &&
         !e.ctrlKey &&
