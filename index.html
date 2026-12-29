@@ -1,0 +1,2884 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>钢铁战线 · 海岸防卫战</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: repeating-linear-gradient(#10182b 0 2px, #0e1628 2px 4px);
+      color: #f6f6ec;
+      font:
+        bold 16px monospace,
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    main {
+      width: min(1160px, 96vw, 157vh);
+      margin: auto;
+      padding: 2vh 0;
+    }
+    header,
+    section,
+    .row,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font: italic 900 clamp(21px, 2.4vw, 34px) sans-serif;
+      letter-spacing: 3px;
+      text-shadow: 0 4px #305ba2;
+    }
+    em,
+    b {
+      color: #ffdb64;
+      font-style: normal;
+    }
+    nav {
+      margin-left: auto;
+      gap: 8px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: #243654;
+      border: 2px solid #516689;
+      padding: 8px 13px;
+      box-shadow: inset 0 -3px #17233d;
+      touch-action: manipulation;
+    }
+    button:hover,
+    button.sel {
+      background: #355897;
+      border-color: #ffdc69;
+      color: #ffe582;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    section {
+      align-items: stretch;
+    }
+    article {
+      flex: 1;
+      min-width: 0;
+    }
+    canvas {
+      image-rendering: pixelated;
+      display: block;
+    }
+    #map {
+      width: 100%;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+    .box {
+      background: #182846;
+      border: 3px solid #94aaca;
+      box-shadow:
+        0 0 0 2px #080e20,
+        inset 0 0 0 3px #0d1832,
+        0 5px #080f21;
+      padding: 15px;
+    }
+    #field {
+      padding: 5px;
+      position: relative;
+    }
+    aside {
+      width: 24%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    small,
+    footer {
+      color: #a8bedc;
+      font-size: 14px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0;
+      color: #75e4ff;
+    }
+    hr {
+      border: none;
+      border-top: 2px solid #40577c;
+      margin: 12px 0;
+    }
+    p {
+      margin: 8px 0 0;
+      line-height: 1.5;
+    }
+    #panel {
+      flex: 1;
+    }
+    #cmd {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    #cmd button {
+      text-align: left;
+    }
+    #cmd button.sel:before {
+      content: "▶ ";
+    }
+    .bar {
+      height: 10px;
+      border: 2px solid #080f22;
+      background: #0b142b;
+      margin: 4px 0 9px;
+    }
+    .bar div {
+      height: 100%;
+    }
+    #msg {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      min-height: 96px;
+      padding: 10px 14px;
+    }
+    #face {
+      width: 72px;
+      background: #36538a;
+      border: 2px solid #89a7d6;
+    }
+    #pic {
+      width: 32%;
+    }
+    footer {
+      margin-top: 16px;
+      justify-content: space-between;
+    }
+    kbd {
+      background: #243452;
+      padding: 3px 6px;
+      border: 1px solid #607391;
+      color: white;
+    }
+    #overlay {
+      position: absolute;
+      inset: 5px;
+      background: #070f21aa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #overlay:empty {
+      display: none;
+    }
+    #overlay .box {
+      max-width: 92%;
+      line-height: 1.7;
+    }
+    #battle {
+      width: 100%;
+    }
+    #chapter {
+      border-left: 2px solid #456088;
+      padding-left: 18px;
+      margin-left: 8px;
+    }
+    #info {
+      white-space: nowrap;
+    }
+    @media (max-width: 980px) {
+      body {
+        font-size: 14px;
+      }
+      .box {
+        padding: 10px;
+      }
+      button {
+        padding: 6px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      #face {
+        width: 56px;
+      }
+      section,
+      aside {
+        gap: 8px;
+      }
+    }
+    @media (max-width: 760px) {
+      main {
+        width: 96vw;
+      }
+      section {
+        display: block;
+      }
+      aside {
+        margin-top: 10px;
+        width: auto;
+        display: grid;
+        grid-template-columns: 42% 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      #panel {
+        grid-column: 2;
+        grid-row: 1/3;
+      }
+      header {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      #chapter {
+        order: 3;
+        width: 100%;
+        border: 0;
+        padding: 0;
+      }
+      #logo {
+        width: 36px;
+      }
+      nav {
+        gap: 4px;
+      }
+      footer {
+        display: none;
+      }
+      #msg {
+        min-height: 72px;
+        margin-top: 8px;
+        padding: 6px;
+        gap: 8px;
+      }
+      #overlay .box {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      small {
+        font-size: 12px;
+      }
+      #cmd {
+        margin-top: 6px;
+      }
+      #pic {
+        width: 28%;
+      }
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 30% 10%, #183450, transparent 68%), #070f19;
+      font:
+        600 16px "PingFang SC",
+        "Microsoft YaHei",
+        sans-serif;
+      color: #e6f1ff;
+    }
+    canvas {
+      image-rendering: auto;
+    }
+    main {
+      width: min(1240px, 96vw, 162vh);
+      padding: 3vh 0;
+    }
+    h1 {
+      text-shadow: 0 3px 10px #3b94ef55;
+    }
+    .box {
+      background: linear-gradient(120deg, #172f46, #101e31);
+      border: 1px solid #41617a;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px #0003;
+    }
+    #field {
+      background: #162a3e;
+      padding: 6px;
+    }
+    #map,
+    #face,
+    #pic {
+      border-radius: 5px;
+    }
+    #pic {
+      background: radial-gradient(#415f85, #0c192c);
+      border: 1px solid #496780;
+      padding: 3px;
+    }
+    #face {
+      border: 1px solid #628ead;
+    }
+    button {
+      border: 1px solid #3c5872;
+      border-radius: 5px;
+      background: linear-gradient(#243f5b, #1b324e);
+      box-shadow: none;
+      transition: background 0.15s;
+    }
+    button.sel,
+    button:hover {
+      color: #fff0b9;
+      border-color: #ffcb56;
+      background: linear-gradient(100deg, #634b20, #293140);
+    }
+    #end {
+      background: #10597a;
+      border-color: #2f95b4;
+      padding: 12px;
+    }
+    #end:hover {
+      background: #13789d;
+    }
+    #cmd button {
+      padding: 9px 14px;
+    }
+    #cmd button.sel:before {
+      color: #ffcf58;
+    }
+    #phase,
+    #turn {
+      letter-spacing: 1px;
+    }
+    #panel > .row {
+      margin-bottom: 10px;
+    }
+    #stats .row {
+      font: 600 14px monospace;
+      color: #c8e5fa;
+    }
+    .bar {
+      height: 7px;
+      border: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 5px 0 12px;
+    }
+    hr {
+      border-top: 1px solid #37526a;
+    }
+    small,
+    footer {
+      color: #9bb5cc;
+    }
+    #overlay {
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    @media (max-width: 1000px) {
+      body {
+        font-size: 14px;
+      }
+      #cmd button {
+        padding: 6px;
+      }
+      #panel > .row {
+        gap: 4px;
+      }
+      main {
+        padding: 1vh 0;
+      }
+    }
+    @media (max-width: 760px) {
+      #field {
+        padding: 2px;
+      }
+      #stats .row {
+        font-size: 12px;
+      }
+      #cmd button {
+        font-size: 13px;
+      }
+      #end {
+        padding: 6px;
+      }
+    }
+    @media (max-width: 760px) {
+      #phase,
+      #turn {
+        font-size: clamp(11px, 3.2vw, 15px);
+        white-space: nowrap;
+        letter-spacing: 0;
+      }
+      aside > .box:first-child .row {
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+    }
+    #archive,
+    #missions {
+      border: 1px solid #4684a7;
+      background: #0c1b2d;
+      color: white;
+      width: min(690px, 94vw);
+      padding: 20px;
+      border-radius: 12px;
+    }
+    #archive::backdrop,
+    #missions::backdrop {
+      background: #020917cf;
+    }
+    #list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin: 15px 0;
+    }
+    #list button {
+      text-align: left;
+      padding: 12px 9px;
+    }
+    #list small {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    #list b {
+      display: block;
+      font: 600 13px monospace;
+      margin-bottom: 5px;
+      color: #73e7fa;
+    }
+    #missions p {
+      font-size: 13px;
+      color: #b8cce2;
+    }
+    #overlay .box {
+      max-height: 95%;
+      overflow: auto;
+    }
+    @media (max-width: 760px) {
+      #list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #archive,
+      #missions {
+        padding: 12px;
+      }
+      #list button {
+        padding: 7px;
+      }
+      header nav {
+        gap: 3px;
+      }
+      header nav button {
+        padding: 6px 4px;
+        font-size: 12px;
+      }
+      h1 {
+        letter-spacing: 1px;
+      }
+      #logo {
+        max-width: 30px !important;
+      }
+    }
+
+    #archive {
+      width: min(605px, 95vw);
+      max-height: 92dvh;
+    }
+    #archive p {
+      font:
+        normal 14px/1.6 "PingFang SC",
+        sans-serif;
+      color: #b8cce2;
+    }
+    #archive #slotNotice {
+      color: #ffe189;
+      font-weight: bold;
+    }
+    #archive #slotNotice:empty {
+      display: none;
+    }
+    #archive #slotFoot {
+      font-size: 13px;
+    }
+    #slotList {
+      margin-top: 12px;
+    }
+    .slot {
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 7px 0;
+      border-radius: 7px;
+      border: 1px solid #2a465e;
+      background: #11283d;
+    }
+    .slot:first-child {
+      background: #0b3345;
+      border-color: #217086;
+    }
+    .slot:first-child b {
+      color: #70eaff;
+    }
+    .slot > div {
+      flex: 1;
+      line-height: 1.55;
+    }
+    .slot b {
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    .slot small {
+      display: block;
+      font-weight: normal;
+      font-size: 13px;
+    }
+    .slot button {
+      white-space: nowrap;
+    }
+    #archiveBtn {
+      border-color: #4093ac;
+      color: #92eaff;
+    }
+    #slotConfirm {
+      margin: 20px 0;
+    }
+    #slotConfirm button {
+      margin-top: 15px;
+    }
+    #storageWarning {
+      background: #493316;
+      color: #ffe189;
+      padding: 7px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 980px) {
+      header {
+        gap: 6px;
+      }
+      #chapter {
+        padding-left: 8px;
+        margin-left: 0;
+      }
+      header nav {
+        gap: 4px;
+      }
+    }
+    @media (max-width: 760px) {
+      #archive {
+        padding: 12px;
+      }
+      .slot {
+        font-size: 13px;
+        padding: 8px;
+        gap: 5px;
+      }
+      .slot small {
+        font-size: 11px;
+      }
+      .slot button {
+        font-size: 13px;
+        padding: 7px;
+      }
+      header nav {
+        width: 100%;
+        order: 4;
+        gap: 6px;
+      }
+      header nav button {
+        flex: 1;
+        padding: 8px 1px;
+        font-size: 13px;
+      }
+      #chapter {
+        width: auto;
+        margin-left: auto;
+        padding: 0;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <dialog id="archive" aria-labelledby="archiveTitle">
+    <div class="row">
+      <h2 id="archiveTitle">战斗存档</h2>
+      <button id="closeArchive">返回</button>
+    </div>
+    <p id="slotNotice" role="status"></p>
+    <div id="slotList"></div>
+    <div id="slotConfirm" hidden>
+      <h2 id="askTitle"></h2>
+      <p id="askDetail"></p>
+      <button id="cancelSlot">取消</button>
+      <button id="acceptSlot">确定</button>
+    </div>
+    <p id="slotFoot">
+      按 S
+      打开此面板。我方操作时可手动存档，刷新会接续最近的自动档。切换关卡、重开或战斗结束会清空自动档，手动档保留在本浏览器中。
+    </p>
+  </dialog>
+  <dialog id="missions">
+    <div class="row">
+      <h2 id="titleList"></h2>
+      <button id="exitList">返回</button>
+    </div>
+    <div id="list"></div>
+    <p id="note"></p>
+  </dialog>
+  <main>
+    <header>
+      <canvas id="logo" width="26" height="18" style="max-width: 52px"></canvas>
+      <h1>钢铁战线</h1>
+      <div id="chapter"><b>第 01 话</b>　海岸防卫战</div>
+      <nav>
+        <button id="archiveBtn" title="战斗存档与读档 (S)">存读档</button
+        ><button id="levels">选关</button><button id="sound">♪ 音效</button
+        ><button id="help">? 玩法</button><button id="reset">↻ 重开</button>
+      </nav>
+    </header>
+    <div id="storageWarning" role="status" hidden></div>
+    <section>
+      <article>
+        <div class="box" id="field">
+          <canvas id="map" width="512" height="320"></canvas>
+          <div id="overlay"></div>
+        </div>
+        <div class="box" id="msg">
+          <canvas id="face" width="32" height="32"></canvas>
+          <div>
+            <b id="speaker"></b>
+            <p id="line"></p>
+          </div>
+        </div>
+      </article>
+      <aside>
+        <div class="box">
+          <div class="row">
+            <h2 id="phase"></h2>
+            <b id="turn"></b>
+          </div>
+          <hr />
+          <small>胜利条件</small>
+          <p id="goal"></p>
+          <p><small>失败条件</small></p>
+          <p>基地失守或我军全灭</p>
+        </div>
+        <div class="box" id="panel">
+          <div class="row">
+            <canvas id="pic" width="32" height="32"></canvas>
+            <div id="info"></div>
+          </div>
+          <div id="stats"></div>
+          <div id="cmd"></div>
+        </div>
+        <button id="end">结束我方回合　≫</button>
+      </aside>
+    </section>
+    <footer>
+      <span
+        ><kbd>↑↓←→</kbd> 移动　 <kbd>Z</kbd> 确认　 <kbd>X</kbd> 取消　
+        <kbd>Tab</kbd> 切换机体</span
+      ><span id="count"></span>
+    </footer>
+  </main>
+  <script>
+    const $ = (s) => document.getElementById(s),
+      ctx = (s) => $(s).getContext("2d"),
+      C = ctx("map"),
+      B = (c, x, y, w, h, k) => {
+        c.fillStyle = k;
+        c.fillRect(Math.floor(x), Math.floor(y), w, h);
+      },
+      ink = "#10172b",
+      gold = "#ffdb56";
+    const badge = surface("logo", 26, 18, 5);
+    for (let side of [-1, 1]) {
+      badge.save();
+      badge.translate(13, 0);
+      badge.scale(side, 1);
+      shape(badge, gold, [0, 7, 13, 1, 10, 6, 3, 9, 8, 8, 5, 12, 0, 15]);
+      shape(badge, "#e4f3ff", [0, 2, 3, 6, 0, 17]);
+      shape(badge, "#18c9fc", [0, 6, 1.6, 8, 0, 14]);
+      badge.restore();
+    }
+    const chapters = [
+      {
+        name: "海岸防卫战",
+        goal: "击破全部敌机",
+        hold: 0,
+        boss: false,
+        target: null,
+        base: [1, 5],
+        map: [
+          "ff..mmff...ff.~~",
+          "f..mm..f..c..~~~",
+          "..f...ff..r...~~",
+          "..c...wwww=ww.~~",
+          "f.r..ww..fr.w~~~",
+          ".hrrr=rrrrc..~~~",
+          "..r..w.ff.r...~~",
+          "f.crr=rrrrc.ff.~",
+          "ff..ww.mm..f..~~",
+          "..f.w.mmm.ff.~~~",
+        ],
+        allies: [
+          [2, 5],
+          [3, 3],
+          [3, 7],
+        ],
+        foes: [
+          ["a", 8, 2],
+          ["a", 8, 6],
+          ["b", 11, 4],
+          ["b", 12, 8],
+          ["n", 12, 2],
+        ],
+        brief: "敌机正向港口推进！守住蓝色 H 基地，别让他们过桥。",
+        end: "港口保住了。敌机残骸里还在播放北线铁路的调度指令。",
+        tip: "苍隼向东五格后可射击森林中的赤蜂。让重锤守南桥，别让敌人从下方绕进基地。",
+        theme: 0,
+      },
+      {
+        name: "断轨追击",
+        goal: "在金格结束行动",
+        hold: 0,
+        boss: false,
+        target: [13, 2],
+        base: [1, 7],
+        map: [
+          "..f.mmmw........",
+          "..ff.mmw........",
+          ".m.f.cr=rrrrrr..",
+          "mmm.fr.w.m..f...",
+          ".mm.fr.w.mm.ff..",
+          "...rrrr=rrrc..f.",
+          ".....r.w...r..ff",
+          ".hrrrr.w...r.mff",
+          ".......w..fr.mm.",
+          ".......w..ff..m.",
+        ],
+        allies: [
+          [2, 7],
+          [3, 5],
+          [3, 8],
+        ],
+        foes: [
+          ["a", 6, 6],
+          ["a", 9, 2],
+          ["a", 10, 7],
+          ["b", 13, 5],
+          ["a", 11, 0],
+        ],
+        brief: "调度站在东北。派一台机体进入金色目标格并待机，取回列车记录。",
+        end: "记录显示，最后一班疏散列车仍在林区。",
+        tip: "流星走上方铁路，利用六点移动力抢占车站。苍隼和重锤在南侧掩护。",
+        theme: 1,
+      },
+      {
+        name: "林海守夜",
+        goal: "守住 4 回合或全歼",
+        hold: 4,
+        boss: false,
+        target: null,
+        base: [7, 5],
+        map: [
+          "..mm.......w....",
+          "...mf..r...w..f.",
+          ".f.rrrrcrrr=r.f.",
+          "ff...ffr.ffw..ff",
+          "......fr...w....",
+          ".rrcrrrhrrrrcrr.",
+          ".......r.f.fff..",
+          "...ff..rff..ff..",
+          "wwwww..rf.f.mmm.",
+          "....wmm.........",
+        ],
+        allies: [
+          [7, 4],
+          [9, 5],
+          [5, 5],
+        ],
+        foes: [
+          ["a", 1, 1],
+          ["a", 14, 7],
+          ["b", 12, 2],
+          ["a", 2, 7],
+          ["s", 7, 0],
+          ["b", 15, 4],
+          ["a", 9, 9],
+        ],
+        brief: "列车还要四个回合才能驶离。守住林区信号站，提防北方炮手。",
+        end: "最后一节车厢已越过隧道，车长发来一组陌生的识别码。",
+        tip: "先把重锤移入基地。林地能减伤，但敌军沿公路推进更快，优先拦截距离基地最近的目标。",
+        theme: 2,
+      },
+      {
+        name: "山口截击",
+        goal: "击破夜魇",
+        hold: 0,
+        boss: true,
+        target: null,
+        base: [2, 8],
+        map: [
+          ".......mm.......",
+          ".....m.mrrrrrrr.",
+          ".m.ffmm.r.....m.",
+          ".mm.f...rmm.r.mm",
+          "..crrrrrr..mrf..",
+          "..r.........rf..",
+          "..r..mmm....rf..",
+          "..r.rrrrrrrrc...",
+          "..h.....ffmm....",
+          "........ff..m...",
+        ],
+        allies: [
+          [2, 7],
+          [4, 7],
+          [1, 6],
+        ],
+        foes: [
+          ["a", 5, 4],
+          ["b", 9, 6],
+          ["a", 1, 1],
+          ["s", 12, 3],
+          ["b", 10, 1],
+          ["n", 8, 1],
+        ],
+        brief: "识别码来自紫色指挥机夜魇。击破它，截断山口的追击命令。",
+        end: "夜魇失去信号。识别码指向一座封存多年的海底电站。",
+        tip: "夜魇会主动靠近。可让苍隼守住路口，等夜魇离开山区后集中火力。",
+        theme: 3,
+      },
+      {
+        name: "潮汐电站",
+        goal: "击破全部敌机",
+        hold: 0,
+        boss: false,
+        target: null,
+        base: [14, 4],
+        map: [
+          "wwww.w.mmw......",
+          "...ffw...w......",
+          "....r=rrr=crrrr.",
+          "....rw.f.wr...r.",
+          ".rrrcwfffwr...h.",
+          "..f..w.ffwrm..r.",
+          ".fff.w...wrmm.r.",
+          "..rrr=rrrrrrrrc.",
+          ".....w.......f..",
+          "wwwwww........f.",
+        ],
+        allies: [
+          [13, 4],
+          [12, 2],
+          [13, 7],
+        ],
+        foes: [
+          ["b", 8, 3],
+          ["a", 9, 7],
+          ["s", 6, 5],
+          ["b", 3, 2],
+          ["a", 3, 8],
+          ["t", 1, 4],
+        ],
+        brief: "从东岸向西清场。深色重甲机铁壁守着电站，别让它靠近。",
+        end: "电站重新供电。沿岸的无人武器却同时转向了内陆。",
+        tip: "在东岸等敌机过桥。铁壁近战威力高，用远程武器隔河削弱它。",
+        theme: 0,
+      },
+      {
+        name: "穿越旧城",
+        goal: "在金格结束行动",
+        hold: 0,
+        boss: false,
+        target: [1, 1],
+        base: [13, 8],
+        map: [
+          "...w.......w....",
+          ".rc=rrrcrrr=rr..",
+          ".r.w.c.m.r.w.r.f",
+          "fr.w.r.m.c.w.c.f",
+          ".rr=rcrcrrr=rr..",
+          ".r.w.r...c.w.c..",
+          ".r.w.c...r...r..",
+          ".rr=crrcrrrrrrr.",
+          "...w.........h..",
+          "...w...ff.......",
+        ],
+        allies: [
+          [12, 8],
+          [11, 6],
+          [14, 7],
+        ],
+        foes: [
+          ["b", 9, 7],
+          ["s", 6, 3],
+          ["a", 2, 5],
+          ["t", 4, 1],
+          ["b", 8, 1],
+          ["a", 10, 4],
+          ["s", 1, 7],
+        ],
+        brief: "旧城警报被切断了。突破西北封锁线，到金色目标格待机，重启警报。",
+        end: "避难广播恢复。市民报告，高原雷达正在向无人机发送坐标。",
+        tip: "从右下向左上推进。沿北环路突入可避开南侧炮手，都市格能降低反击伤害。",
+        theme: 1,
+      },
+      {
+        name: "高原回声",
+        goal: "守住 5 回合或全歼",
+        hold: 5,
+        boss: false,
+        target: null,
+        base: [8, 4],
+        map: [
+          "...m....r.......",
+          "...rm..fr.mmr...",
+          "...r.m.fr...r.m.",
+          "...r.mmfr...r.mm",
+          "rrrcrrrrhrrrcrrr",
+          "..fr....r..fr...",
+          "...rf...r...rmm.",
+          "mm.rrrrrcrrrr...",
+          ".mmr.mmmr.m.r...",
+          "........r.mm....",
+        ],
+        allies: [
+          [8, 5],
+          [6, 4],
+          [10, 4],
+        ],
+        foes: [
+          ["t", 2, 4],
+          ["b", 14, 1],
+          ["a", 13, 8],
+          ["b", 4, 8],
+          ["s", 8, 0],
+          ["s", 15, 5],
+          ["b", 1, 1],
+          ["a", 7, 9],
+        ],
+        brief: "雷达需要五回合回传数据。守住高原中心，不要追到山外。",
+        end: "我们定位了发信源。三个中继站正在重复同一条旧日防卫命令。",
+        tip: "守住中央十字路口，利用两侧山地分隔敌机。先压制能隔山攻击的炮手。",
+        theme: 3,
+      },
+      {
+        name: "双河攻势",
+        goal: "击破全部敌机",
+        hold: 0,
+        boss: false,
+        target: null,
+        base: [1, 2],
+        map: [
+          "...mw..mmmw.....",
+          "...mw...m.wff...",
+          ".hrr=rrcrr=rrc..",
+          ".r..w.fr..w..r..",
+          ".r..wffr..w..r..",
+          ".r..w.fr..w..rff",
+          ".r..w..rm.w..r.f",
+          ".rrr=rrcrr=rrcr.",
+          ".ff.w....mw.m...",
+          ".ff.w.....wmmm..",
+        ],
+        allies: [
+          [2, 2],
+          [3, 4],
+          [1, 5],
+        ],
+        foes: [
+          ["a", 6, 1],
+          ["b", 7, 5],
+          ["t", 11, 3],
+          ["s", 14, 1],
+          ["b", 13, 7],
+          ["s", 8, 9],
+          ["a", 5, 8],
+          ["n", 12, 4],
+        ],
+        brief: "第一座中继站藏在双河之间。清除两岸守军，切断广播。",
+        end: "第一座中继站离线。第二座的天线已转向荒原。",
+        tip: "先清除两河之间的赤蜂，重锤在西岸掩护。过第二条河前，留意夜魇的四格射程。",
+        theme: 2,
+      },
+      {
+        name: "荒原断讯",
+        goal: "击破夜魇",
+        hold: 0,
+        boss: true,
+        target: null,
+        base: [7, 8],
+        map: [
+          ".....mmm........",
+          "..rrrrrcrrrrrr..",
+          "mmr....r...m.r..",
+          ".mr.m..r.....rm.",
+          "..rmmm.rmmm..rmm",
+          "..rrrrrcrrrrrrmm",
+          ".......r........",
+          ".......r..ff....",
+          ".fff...h...f....",
+          "wwww........wwww",
+        ],
+        allies: [
+          [7, 7],
+          [5, 7],
+          [9, 7],
+        ],
+        foes: [
+          ["a", 0, 5],
+          ["b", 14, 6],
+          ["s", 3, 2],
+          ["s", 12, 2],
+          ["t", 7, 3],
+          ["b", 10, 0],
+          ["a", 5, 1],
+          ["n", 8, 0],
+        ],
+        brief: "第二座中继站正在改变频率。锁定北面的夜魇，优先击破指挥机。",
+        end: "第二座中继站停止工作。剩下的信号来自被冰封的北方船坞。",
+        tip: "让流星牵制侧翼。重锤可从中央道路远射夜魇，尽量避免与铁壁贴身。",
+        theme: 1,
+      },
+      {
+        name: "冰港潜入",
+        goal: "在金格结束行动",
+        hold: 0,
+        boss: false,
+        target: [14, 7],
+        base: [1, 1],
+        map: [
+          "......fff.w...mm",
+          ".h......f.w....m",
+          ".r.rrrrrcr=rrrc.",
+          ".r.m.w..r.w.mm..",
+          ".rmm.w.mr.w.mm..",
+          "frfmmw.mr.w.....",
+          ".rrrr=rrcrrrrrr.",
+          ".....w........r.",
+          ".....w..ff......",
+          "wwwwww...ff.wwww",
+        ],
+        allies: [
+          [2, 1],
+          [3, 2],
+          [1, 3],
+        ],
+        foes: [
+          ["t", 5, 2],
+          ["b", 8, 4],
+          ["s", 12, 1],
+          ["a", 2, 8],
+          ["b", 7, 8],
+          ["t", 10, 6],
+          ["s", 13, 5],
+          ["a", 15, 2],
+        ],
+        brief: "穿过冰港，在东南金色目标格待机。第三座中继站的入口就在船坞。",
+        end: "第三座中继站已关闭。海底主机启动了最后一套自动防御程序。",
+        tip: "上路先过第一处缺口，再沿中央道路向南。留一机守住西北基地，避免被南侧敌人偷袭。",
+        theme: 3,
+      },
+      {
+        name: "最后的船坞",
+        goal: "守住 6 回合或全歼",
+        hold: 6,
+        boss: false,
+        target: null,
+        base: [7, 4],
+        map: [
+          "www....r.....www",
+          "...r.f.r....r...",
+          "...r.f.c....r...",
+          "...r.f.r....r...",
+          ".rrcrrrhrrrrcrr.",
+          ".m.r...r..f.r...",
+          ".mmr...r.ff.rmm.",
+          "...rrrrcrrrrr.mm",
+          "...r...r....r...",
+          "www....r.....www",
+        ],
+        allies: [
+          [7, 5],
+          [5, 4],
+          [9, 4],
+        ],
+        foes: [
+          ["b", 1, 2],
+          ["t", 2, 7],
+          ["b", 14, 2],
+          ["t", 13, 7],
+          ["s", 6, 0],
+          ["s", 10, 9],
+          ["a", 15, 5],
+          ["b", 0, 5],
+          ["n", 12, 1],
+        ],
+        brief: "闸门正在排水，守住六个回合。把重锤留在船坞，提防两翼铁壁。",
+        end: "闸门打开了。海底主机仍把港口当成敌方舰队。",
+        tip: "让重锤占据基地，两翼机体轮流截击。夜魇射程较远，利用都市减伤争取时间。",
+        theme: 2,
+      },
+      {
+        name: "黎明停火",
+        goal: "击破天穹",
+        hold: 0,
+        boss: true,
+        target: null,
+        base: [1, 4],
+        map: [
+          "..ff..wmm..w....",
+          "..frrr=rrrr=rr..",
+          "...r..w..r.w.r..",
+          "...r..w..r.w.r..",
+          ".hrcrr=rrcr=rcr.",
+          "...r..w..r.w.r..",
+          "...r..w..r.w.r..",
+          "..frrr=rrrr=rr..",
+          ".fff..w.m..w....",
+          "......w.m..w....",
+        ],
+        allies: [
+          [2, 4],
+          [3, 2],
+          [3, 6],
+        ],
+        foes: [
+          ["b", 5, 1],
+          ["b", 5, 7],
+          ["s", 9, 2],
+          ["s", 9, 6],
+          ["t", 7, 4],
+          ["t", 12, 5],
+          ["b", 14, 1],
+          ["b", 14, 8],
+          ["z", 13, 4],
+        ],
+        brief: "天穹是最后的指挥核心。守住入口，越过两道水闸，集中火力击破它！",
+        end: "天穹已停机。港口的第一班列车迎着晨光出发，三台机甲终于可以返航。",
+        tip: "先借水闸拖住两台铁壁。保留重锤的能量，利用五格射程攻击天穹，其他机体再跟进。",
+        theme: 3,
+      },
+    ];
+    let level = 0,
+      stage,
+      terrain,
+      painted = -1,
+      saved = true,
+      records = {};
+    const storageKey = "steel-front-campaign-v1";
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      if (Number.isInteger(data.level) && chapters[data.level])
+        level = data.level;
+      for (let i = 0; i < chapters.length; i++)
+        if (Number.isInteger(data.records?.[i]) && data.records[i] > 0)
+          records[i] = data.records[i];
+    } catch {
+      saved = false;
+    }
+    function save() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ level, records }));
+        saved = true;
+      } catch {
+        saved = false;
+      }
+    }
+    function number(i) {
+      return String(i + 1).padStart(2, "0");
+    }
+    function launch(i) {
+      level = i;
+      save();
+      start();
+    }
+    function list() {
+      $("titleList").textContent =
+        "战役选关　" + Object.keys(records).length + " / " + chapters.length;
+      $("list").replaceChildren();
+      chapters.forEach((m, i) => {
+        let b = document.createElement("button");
+        b.className = i === level ? "sel" : "";
+        b.innerHTML =
+          "<b>" +
+          number(i) +
+          (records[i] ? "　✓ " + records[i] + " 回合" : "") +
+          "</b>" +
+          m.name +
+          "<small>" +
+          m.goal +
+          "</small>";
+        b.onclick = () => {
+          $("missions").close();
+          if (done) return launch(i);
+          box(
+            "出击确认",
+            "第 " +
+              number(i) +
+              " 话　" +
+              m.name +
+              "<br>" +
+              m.brief +
+              "<br>出击将清空当前自动档，手动档保留。",
+            "出击",
+            () => launch(i),
+          );
+        };
+        $("list").append(b);
+      });
+      $("note").textContent = saved
+        ? "可自由选关。浏览器记录上次选择和最佳回合数，刷新会接续自动档。"
+        : "本地存储不可用，本次成绩仅在当前页面保留。";
+      $("missions").showModal();
+    }
+    $("levels").onclick = list;
+    $("exitList").onclick = () => $("missions").close();
+    const names = {
+      f: "森林",
+      m: "山地",
+      ".": "草原",
+      r: "道路",
+      h: "基地",
+      c: "都市",
+      "=": "桥梁",
+      w: "河流",
+      "~": "海洋",
+    };
+    const tile = (x, y) => terrain[y]?.[x],
+      land = (x, y) => tile(x, y) && !"w~".includes(tile(x, y)),
+      dirs = [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ],
+      each = (f) =>
+        terrain.forEach((r, y) => [...r].forEach((t, x) => f(x, y, t)));
+    let seed = 78,
+      R = (n) => (seed = (seed * 16807) % 2147483647) % n;
+    const scale = 4;
+    function surface(id, w, h, z = scale) {
+      let c = ctx(id);
+      c.canvas.width = w * z;
+      c.canvas.height = h * z;
+      c.scale(z, z);
+      return c;
+    }
+    surface("map", 512, 320);
+    surface("pic", 32, 32, 8);
+    surface("face", 32, 32, 8);
+    function gradient(c, y, h, ...colors) {
+      let g = c.createLinearGradient(0, y, 0, y + h);
+      colors.forEach((k, i) => g.addColorStop(i / (colors.length - 1), k));
+      return g;
+    }
+    function shape(c, k, pts, line, width = 0.65) {
+      c.beginPath();
+      for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+      if (k) {
+        c.closePath();
+        c.fillStyle = k;
+        c.fill();
+      }
+      if (line) {
+        c.lineWidth = width;
+        c.strokeStyle = line;
+        c.stroke();
+      }
+    }
+    function oval(c, k, x, y, w, h) {
+      c.fillStyle = k;
+      c.beginPath();
+      c.ellipse(x, y, w, h, 0, 0, 7);
+      c.fill();
+    }
+    const bg = document.createElement("canvas");
+    bg.width = 512 * scale;
+    bg.height = 320 * scale;
+    let G = bg.getContext("2d");
+    G.scale(scale, scale);
+    function noise(x, y, s) {
+      let a = x / s,
+        b = y / s,
+        i = Math.floor(a),
+        j = Math.floor(b);
+      function hash(x, y) {
+        let n = Math.imul(73856093, x) ^ Math.imul(19349663, y);
+        n = Math.imul(n ^ (n >>> 13), 1274126177);
+        return ((n ^ (n >>> 16)) & 65535) / 65535;
+      }
+      let u = a - i,
+        v = b - j;
+      u = u * u * (3 - 2 * u);
+      v = v * v * (3 - 2 * v);
+      return (
+        (1 - v) * ((1 - u) * hash(i, j) + u * hash(i + 1, j)) +
+        v * ((1 - u) * hash(i, j + 1) + u * hash(i + 1, j + 1))
+      );
+    }
+    // Blend neighboring water cells into a continuous shoreline.
+    function paintMap() {
+      seed = 78 + level;
+      G.save();
+      const grass = [
+        [98, 149, 86],
+        [177, 145, 94],
+        [66, 119, 110],
+        [166, 194, 199],
+      ][stage.theme];
+      let pixels = G.createImageData(bg.width, bg.height);
+      function wet(i, j) {
+        let t = tile(Math.min(15, Math.max(0, i)), Math.min(9, Math.max(0, j)));
+        return +"w~=".includes(t);
+      }
+      for (let j = 0; j < bg.height; j++)
+        for (let i = 0; i < bg.width; i++) {
+          let x = i / scale,
+            y = j / scale,
+            a = (x - 16) / 32,
+            b = (y - 16) / 32,
+            l = Math.floor(a),
+            m = Math.floor(b),
+            u = a - l,
+            v = b - m;
+          u = u * u * (3 - 2 * u);
+          v = v * v * (3 - 2 * v);
+          let n = noise(x, y, 7),
+            r = noise(x, y, 1.6),
+            q = noise(x, y, 36);
+          let depth =
+            (1 - u) * ((1 - v) * wet(l, m) + v * wet(l, m + 1)) +
+            u * ((1 - v) * wet(l + 1, m) + v * wet(l + 1, m + 1)) +
+            0.09 * (n - 0.5) +
+            0.05 * (r - 0.5);
+          let val = 38 * q + 16 * n + 12 * r + R(9) - 33,
+            rgb = [grass[0] + 1.5 * val, grass[1] + val, grass[2] + 0.48 * val];
+          if (depth > 0.37)
+            rgb =
+              depth < 0.41
+                ? [84, 116, 70]
+                : depth < 0.49
+                  ? [214, 194, 139]
+                  : depth < 0.525
+                    ? [212, 250, 230]
+                    : [26, 195 - 122 * (depth - 0.5), 188 - 42 * (depth - 0.5)];
+          let idx = (j * bg.width + i) * 4;
+          for (let t = 0; t < 3; t++)
+            pixels.data[idx + t] = rgb[t] + (depth > 0.37 ? val * 0.5 : 0);
+          pixels.data[idx + 3] = 255;
+        }
+      G.putImageData(pixels, 0, 0);
+      let poly = (...a) => shape(G, ...a),
+        rect = (k, ...p) => {
+          G.fillStyle = k;
+          G.fillRect(...p);
+        };
+      each((x, y, t) => {
+        G.save();
+        G.translate(x * 32, y * 32);
+        if (!land(x, y)) {
+          for (let i = 0; i < 28; i++)
+            oval(G, "#dcffff55", 6 + R(21), 5 + R(23), 0.3 + R(26) / 10, 0.16);
+        } else if (t === "f" || t === "m" || t === ".") {
+          for (let i = 0; i < 34; i++) {
+            let a = R(30),
+              d = R(30);
+            poly(i % 2 ? "#30593644" : "#edeb9366", [
+              a,
+              d,
+              a + 1,
+              d - 1.5,
+              a + 0.7,
+              d,
+              a + 2,
+              d - 0.5,
+              a + 1,
+              d + 0.4,
+            ]);
+          }
+        }
+        G.restore();
+      });
+      // Highways and bridge piers
+      for (let [w, k] of [
+        [10, "#28373466"],
+        [8, "#c0bc98"],
+        [6.6, "#646d71"],
+        [0.45, "#ffe7a0"],
+      ]) {
+        G.lineCap = "square";
+        G.setLineDash(w < 1 ? [2, 2] : []);
+        each((x, y, t) => {
+          if ("rch=".includes(t))
+            for (let [dx, dy] of dirs)
+              if ("rch=".includes(tile(x + dx, y + dy)))
+                poly(
+                  null,
+                  [
+                    32 * x + 16,
+                    32 * y + 16,
+                    32 * x + 16 + dx * 16,
+                    32 * y + 16 + dy * 16,
+                  ],
+                  k,
+                  w,
+                );
+        });
+      }
+      G.setLineDash([]);
+      each((x, y, t) => {
+        G.save();
+        G.translate(x * 32, y * 32);
+        if (t === "=") {
+          if (tile(x, y - 1) === "r") {
+            G.translate(32, 0);
+            G.rotate(Math.PI / 2);
+          }
+          for (let a of [9, 21]) {
+            rect("#283240", 0, a, 32, 2.6);
+            rect("#cddae1", 0, a, 32, 0.9);
+            for (let j = 0; j < 32; j += 4) rect("#ffae32", j, a, 2, 1.5);
+          }
+        }
+        if (t === "f") {
+          for (let i = 0; i < 14; i++) {
+            let x = 3 + (i % 4) * 8 + R(4),
+              y = 6 + Math.floor(i / 4) * 7 + R(4);
+            oval(G, "#12362977", x + 1, y, 6, 3);
+            for (let z = 0; z < 3; z++) {
+              let h = y - z * 2.7,
+                w = 5 - z;
+              poly(["#103d33", "#15513b", "#196144"][z], [
+                x - w,
+                h,
+                x,
+                h - 6,
+                x + w,
+                h,
+                x,
+                h + 1,
+              ]);
+              poly(["#297441", "#45954a", "#7abd55"][z], [
+                x - w,
+                h,
+                x,
+                h - 6,
+                x - 0.6,
+                h - 1,
+              ]);
+            }
+          }
+        }
+        if (t === "m") {
+          for (let [x, y, h] of [
+            [19, 20, 21],
+            [10, 28, 21],
+            [24, 31, 13],
+          ]) {
+            let w = h * 0.72;
+            poly("#35434b", [x - w, y, x, y - h, x + w, y - 2, x + 3, y + 1]);
+            poly("#9b9987", [
+              x - w,
+              y,
+              x,
+              y - h,
+              x - 2,
+              y - 8,
+              x + 1,
+              y - 5,
+              x - 7,
+              y - 2,
+            ]);
+            poly("#657074", [
+              x,
+              y - h,
+              x + w,
+              y - 2,
+              x + 6,
+              y - 5,
+              x + 3,
+              y - 4,
+            ]);
+            poly("#f5f0da", [
+              x - h * 0.36,
+              y - h * 0.5,
+              x,
+              y - h,
+              x + h * 0.29,
+              y - h * 0.6,
+              x + 1,
+              y - h * 0.72,
+              x - 2,
+              y - h * 0.52,
+              x - 2,
+              y - h * 0.68,
+            ]);
+          }
+        }
+        if (t === "c" || t === "h") {
+          rect("#3a4d57", 1, 2, 30, 29);
+          rect("#899894", 1, 1, 29, 28);
+          for (let i = 0; i < 9; i++) {
+            let a = 3 + (i % 3) * 9,
+              d = 8 + Math.floor(i / 3) * 9,
+              h = 3 + R(6);
+            rect("#2c364684", a + 2, d - 1, 7, 5);
+            rect("#405469", a, d - h, 7, h + 2);
+            rect("#a5bbc0", a, d - h, 4, h + 2);
+            for (let j = 0; j < h - 2; j += 2)
+              rect("#365472", a, d - j, 4, 0.85);
+            rect("#f2ecda", a, d - h, 7, 3);
+            rect("#8fa2ae", a + 1, d - h + 0.5, 3, 1.6);
+          }
+          if (t === "h") {
+            rect("#0c315a", 1, 1, 30, 30);
+            rect("#1475be", 2, 2, 28, 28);
+            G.strokeStyle = "#9dfbff";
+            G.lineWidth = 1;
+            G.beginPath();
+            G.arc(16, 16, 12, 0, 7);
+            G.stroke();
+            G.font = "900 18px sans-serif";
+            G.fillStyle = "white";
+            G.fillText("H", 9, 22);
+          }
+        }
+        G.restore();
+      });
+      each((x, y) => {
+        G.strokeStyle = "#10293645";
+        G.lineWidth = 0.55;
+        G.strokeRect(x * 32, y * 32, 32, 32);
+        G.strokeStyle = "#ffffff22";
+        G.lineWidth = 0.4;
+        G.strokeRect(x * 32 + 0.45, y * 32 + 0.45, 31.1, 31.1);
+      });
+      G.restore();
+    }
+    const paint = [
+      ["#ffffff", "#c4d9f5", "#3374df", "#ffb721"],
+      ["#d3ffff", "#35ecf5", "#1472a8", "#ffef53"],
+      ["#fff3ae", "#ffb025", "#ad4818", "#66faff"],
+      ["#ffad93", "#fa373a", "#8f112c", "#fff05d"],
+      ["#ffd4fd", "#b26afe", "#512692", "#ff4156"],
+      ["#ffb4db", "#da326c", "#70264b", "#ffdc60"],
+      ["#dad8d4", "#5d626b", "#242133", "#ff5035"],
+      ["#fffad4", "#ffb33a", "#7c223f", "#ff3232"],
+    ];
+    function robot(c, u, x, y, flip = false) {
+      c.save();
+      c.translate(x + 16, y + 15);
+      c.scale(flip ? -1 : 1, 1);
+      c.lineJoin = "round";
+      let [hi, mid, lo, glow] = paint[u.i],
+        edge = "#091123",
+        metal = "#42536b",
+        plate = gradient(c, -9, 19, hi, mid, lo),
+        p = (k, a, w = 0.8) => shape(c, k, a, w ? edge : null, w),
+        e = (...a) => oval(c, ...a);
+      e("#0a132780", 1, 11, 14, 3.1);
+      for (let s of [-1, 1]) {
+        c.save();
+        c.scale(s, 1);
+        if (u.i === 1 || u.i === 4 || u.i === 7) {
+          p(plate, [4, 0, 15, -14, 13, -3, 8, 5]);
+          p(lo, [6, 2, 16, -5, 14, 2, 8, 6]);
+          p(hi, [7, -3, 14, -12, 11, -5], 0);
+        }
+        if ([2, 5, 7].includes(u.i)) {
+          p(metal, [7, 1, 8, -14, 13, -14, 13, 2]);
+          p(edge, [8, -13, 13, -13, 13, -10, 8, -10]);
+          p(glow, [9, -12, 12, -12, 12, -11, 9, -11], 0);
+        }
+        p(edge, [0, 1, 7, 2, 8, 10, 2, 10]);
+        p(plate, [3, 4, 8, 4, 10, 10, 5, 11, 2, 9]);
+        p(lo, [2, 9, 9, 8, 12, 11, 11, 12, 2, 12]);
+        p(hi, [3, 5, 8, 4, 6, 7, 3, 7], 0);
+        p(metal, [5, -4, 12, -3, 13, 5, 9, 8, 6, 5]);
+        p(plate, [6, -6, 11, -7, 15, -3, 15, 0, 9, 1, 6, -2]);
+        p(hi, [7, -5, 11, -6.4, 14, -3.6, 10, -4], 0);
+        p(lo, [8, 0, 13, -1, 15, 4, 11, 6, 8, 4]);
+        p(mid, [9, 1, 13, 0, 13, 2, 9, 3], 0);
+        p(plate, [0, -3, 8, -3, 7, 2, 4, 5, 0, 5]);
+        p(lo, [0, 1, 6, -1, 5, 3, 0, 4]);
+        c.restore();
+      }
+      p(edge, [-4, 0, 4, 0, 0, 5]);
+      p(glow, [-2.5, 0.7, 2.5, 0.7, 0, 3.4], 0);
+      p(plate, [-8, -6, -6, -11, -2, -13, 4, -13, 8, -9, 8, -4, 5, -1, -4, -1]);
+      p(lo, [-8, -7, -6, -9, -4, -6, -4, -1, -8, -3]);
+      p(edge, [-5, -7, 8, -8, 7, -4, 2, -2, -4, -4]);
+      let eye = u.bad ? glow : "#30ffff";
+      c.shadowColor = eye;
+      c.shadowBlur = 5;
+      p(eye, [-4, -6.4, 7.5, -7, 6, -5, 1, -4.7], 0);
+      c.shadowBlur = 0;
+      if (!u.bad) {
+        p(hi, [-1, -4, 2, -5.5, 5, -4, 4, -1, 1, -0.5]);
+        p("#e52f35", [1, -2, 4, -2, 3, 0, 1, 0], 0.3);
+      }
+      if (u.i === 0 || u.i === 4 || u.i === 7) {
+        p(glow, [-11, -14, 1, -10, 10, -15, 6, -9, 1, -7, -6, -9]);
+        p(hi, [0, -14, 3, -14, 2, -9, 0, -9]);
+      }
+      if ([3, 6].includes(u.i)) {
+        p(mid, [-10, -12, -1, -9, 9, -11, 7, -8, -5, -7]);
+        e(edge, 2, -6, 2.6, 2.6);
+        e(glow, 2, -6, 1.65, 1.65);
+      }
+      if (u.i === 6) p(metal, [6, -3, 14, -2, 14, 5, 10, 9, 6, 6]);
+      if (u.i === 1) p(hi, [-8, -14, 4, -12, 1, -8]);
+      c.restore();
+    }
+    function portrait() {
+      let c = ctx("face"),
+        p = (k, a, w = 0) => shape(c, k, a, w ? ink : null, w);
+      c.fillStyle = gradient(c, 0, 32, "#375788", "#53bcd5");
+      c.fillRect(0, 0, 32, 32);
+      p("#12243e", [0, 32, 2, 26, 11, 21, 22, 22, 31, 29, 32, 32]);
+      p("#ffcdad", [7, 8, 24, 6, 26, 17, 24, 23, 19, 26, 12, 23, 8, 16], 0.6);
+      p("#d77f63", [8, 11, 11, 13, 14, 21, 19, 26, 11, 23]);
+      for (let x of [13, 21]) {
+        p("#fff", [x, 15, x + 4, 15, x + 3, 17, x + 1, 17]);
+        oval(c, ink, x + 2.5, 16, 1, 1.3);
+        shape(c, null, [x - 1, 14, x + 4, 14.7], ink, 0.9);
+      }
+      shape(c, null, [18, 21, 21, 20.7], ink, 0.5);
+      p(
+        "#18233c",
+        [
+          4, 16, 2, 10, 6, 7, 4, 4, 10, 4, 17, 0, 26, 3, 30, 10, 27, 9, 27, 16,
+          22, 9, 17, 14, 18, 9, 10, 16, 12, 11, 7, 19,
+        ],
+        0.7,
+      );
+      p("#45517a", [6, 9, 14, 3, 22, 3, 15, 5, 9, 11, 11, 7]);
+      p("#e8f5ff", [0, 32, 1, 27, 8, 24, 15, 32]);
+      p("#3376c4", [4, 22, 4, 13, 9, 12, 11, 20, 8, 23], 0.7);
+      shape(c, null, [8, 19, 12, 22, 17, 22], ink, 0.8);
+      oval(c, "#5ffaff", 7, 17, 1.6, 2);
+    }
+    portrait();
+    const specs = {
+      a: ["赤蜂", "无人机", 780, 3, "爪击", 280, "机炮", 220, 2, 3],
+      b: ["赤蜂", "无人机", 840, 3, "爪击", 310, "机炮", 250, 2, 3],
+      n: ["夜魇", "敌队长", 2100, 3, "斩击", 490, "电磁炮", 380, 4, 4],
+      s: ["刺隼", "炮手", 760, 2, "短刃", 210, "狙击炮", 310, 5, 5],
+      t: ["铁壁", "重装兵", 1460, 2, "撞击", 510, "榴弹", 270, 2, 6],
+      z: ["天穹", "主机", 3950, 2, "震荡锤", 680, "湮灭炮", 510, 4, 7],
+    };
+    function deploy(chapterIndex = level) {
+      const chapter = chapters[chapterIndex];
+      let roster = [
+        ["苍隼", "陆遥", 1600, 5, "光束剑", 620, "脉冲枪", 480, 3, 0],
+        ["流星", "夏澄", 1250, 6, "电弧刃", 510, "飞弹", 440, 4, 1],
+        ["重锤", "铁岩", 2000, 4, "重拳", 580, "加农炮", 670, 5, 2],
+      ];
+      return [
+        ...chapter.allies.map(([x, y], i) => [x, y, ...roster[i]]),
+        ...chapter.foes.map(([id, x, y]) => [x, y, ...specs[id]]),
+      ].map(([x, y, name, pilot, hp, m, n, p, l, q, d, i]) => {
+        const boost = i < 3 ? chapterIndex : 0;
+        hp += boost * 90;
+        return {
+          x,
+          y,
+          name,
+          pilot,
+          hp,
+          max: hp,
+          m,
+          i,
+          bad: i >= 3,
+          en: 60,
+          w: [
+            { n, p: p + boost * 18, min: 1, d: 1, c: 0 },
+            {
+              n: l,
+              p: q + boost * 18,
+              min: i === 2 || i === 5 ? 2 : 1,
+              d,
+              c: 15,
+            },
+          ],
+        };
+      });
+    }
+    let units,
+      cur,
+      active,
+      mode,
+      round,
+      bad,
+      busy,
+      choices,
+      index,
+      origin,
+      range,
+      weapon,
+      target,
+      modal,
+      mute = false,
+      ac,
+      done;
+    let base = { x: 1, y: 5 },
+      dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y),
+      at = (p) => units.find((u) => u.hp && dist(u, p) === 0),
+      team = (e) => units.filter((u) => u.hp && u.bad === e),
+      pos = ({ x, y }) => ({ x, y }),
+      key = (p) => p.x + 16 * p.y;
+    function beep(f = 550) {
+      if (mute) return;
+      try {
+        ac ??= new AudioContext();
+        let o = ac.createOscillator(),
+          g = ac.createGain();
+        o.type = "square";
+        o.frequency.value = f;
+        g.gain.value = 0.035;
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.11);
+        o.connect(g).connect(ac.destination);
+        o.start();
+        o.stop(ac.currentTime + 0.12);
+      } catch {}
+    }
+    function say(a, b) {
+      const face = ctx("face"),
+        unit = units.find((u) => a.startsWith(u.pilot));
+      face.clearRect(0, 0, 32, 32);
+      if (unit?.i === 0) portrait();
+      else if (unit) robot(face, unit, 0, 0, unit.bad);
+      else face.drawImage($("logo"), 1, 6, 30, 21);
+      $("speaker").textContent = a;
+      $("line").textContent = b;
+    }
+    // Only battle state belongs in slots. Unit specs, weapons and map are rebuilt
+    // from the chapter so loading never replaces campaign records or executable UI.
+    const slotKey = (id) => "steel-front-battle-v1-" + id;
+    function snapshot(enemyFrom = null) {
+      const state = {
+        version: 1,
+        level,
+        round,
+        time: Date.now(),
+        enemyFrom,
+        units: units.map(({ x, y, hp, en, used }) => ({
+          x,
+          y,
+          hp,
+          en,
+          used: !!used,
+        })),
+      };
+      if (enemyFrom === null) {
+        state.player = {
+          selected: units.indexOf(active),
+          cur: pos(cur),
+          origin: origin && pos(origin),
+          mode,
+          index,
+          weapon: ["aim", "confirm"].includes(mode)
+            ? active.w.indexOf(weapon)
+            : null,
+          target: mode === "confirm" ? units.indexOf(target) : null,
+        };
+      }
+      return state;
+    }
+
+    function validBattle(s) {
+      const int = (x, max) => Number.isSafeInteger(x) && x >= 0 && x <= max;
+      if (
+        !s ||
+        s.version !== 1 ||
+        !int(s.level, chapters.length - 1) ||
+        !int(s.time, 8640000000000000) ||
+        !int(s.round, Number.MAX_SAFE_INTEGER) ||
+        !s.round
+      )
+        return false;
+      const chapter = chapters[s.level],
+        roster = deploy(s.level);
+      if (chapter.hold && s.round > chapter.hold) return false;
+      const inside = (p) => p && int(p.x, 15) && int(p.y, 9);
+      const walkable = (p) =>
+        inside(p) && !"w~".includes(chapter.map[p.y][p.x]);
+      const occupied = new Set();
+      if (!Array.isArray(s.units) || s.units.length !== roster.length)
+        return false;
+      for (const [j, u] of s.units.entries()) {
+        if (
+          !walkable(u) ||
+          !int(u.hp, roster[j].max) ||
+          !int(u.en, 60) ||
+          typeof u.used !== "boolean"
+        )
+          return false;
+        if (u.hp) {
+          if (occupied.has(key(u))) return false;
+          occupied.add(key(u));
+          if (
+            roster[j].bad &&
+            u.x === chapter.base[0] &&
+            u.y === chapter.base[1]
+          )
+            return false;
+        }
+      }
+      const living = roster.filter((u, j) => s.units[j].hp);
+      if (
+        !living.some((u) => !u.bad) ||
+        (!chapter.target && !living.some((u) => u.bad)) ||
+        (chapter.boss && !living.some((u) => [4, 7].includes(u.i)))
+      )
+        return false;
+      if (s.enemyFrom !== null)
+        return (
+          int(s.enemyFrom, roster.length) &&
+          s.enemyFrom >= chapter.allies.length
+        );
+      const p = s.player;
+      if (
+        !p ||
+        !int(p.selected, roster.length - 1) ||
+        !inside(p.cur) ||
+        !int(p.index, 3) ||
+        !["unit", "browse", "move", "weapon", "aim", "confirm"].includes(p.mode)
+      )
+        return false;
+      const selected = roster[p.selected],
+        u = s.units[p.selected];
+      if (!u.hp || !s.units.some((v, j) => v.hp && !v.used && !roster[j].bad))
+        return false;
+      if (
+        (selected.bad || u.used) &&
+        (p.origin || !["unit", "browse"].includes(p.mode))
+      )
+        return false;
+      if (
+        p.origin !== null &&
+        (!walkable(p.origin) ||
+          ["move", "browse"].includes(p.mode) ||
+          dist(p.origin, u) > selected.m ||
+          (dist(p.origin, u) && occupied.has(key(p.origin))))
+      )
+        return false;
+      if (["aim", "confirm"].includes(p.mode)) {
+        if (!int(p.weapon, 1) || u.en < selected.w[p.weapon].c) return false;
+        if (p.mode === "confirm") {
+          const v = s.units[p.target];
+          if (
+            !int(p.target, roster.length - 1) ||
+            !roster[p.target].bad ||
+            !v.hp ||
+            !can(u, v, selected.w[p.weapon])
+          )
+            return false;
+        }
+      }
+      return true;
+    }
+    function readSlot(id) {
+      let raw;
+      try {
+        raw = localStorage.getItem(slotKey(id));
+      } catch {
+        return { error: "无法访问浏览器存储" };
+      }
+      if (raw === null) return {};
+      try {
+        const data = JSON.parse(raw);
+        if (validBattle(data)) return { data };
+      } catch {}
+      return { error: "存档损坏或版本不兼容" };
+    }
+    function writeSlot(id, state) {
+      try {
+        localStorage.setItem(slotKey(id), JSON.stringify(state));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    function autoStatus(message) {
+      $("storageWarning").textContent = message;
+      $("storageWarning").hidden = !message;
+    }
+    function checkpoint(enemyFrom = null) {
+      if (done || (enemyFrom === null && (busy || bad))) return;
+      autoStatus(
+        writeSlot(0, snapshot(enemyFrom))
+          ? ""
+          : "自动存档失败，请检查浏览器存储空间或权限。",
+      );
+    }
+    function clearCheckpoint() {
+      try {
+        localStorage.removeItem(slotKey(0));
+        autoStatus("");
+      } catch {
+        autoStatus("无法清除自动档，请检查浏览器存储权限。");
+      }
+    }
+    function restore(s) {
+      level = s.level;
+      prepareStage();
+      s.units.forEach(({ x, y, hp, en, used }, i) =>
+        Object.assign(units[i], { x, y, hp, en, used }),
+      );
+      round = s.round;
+      if (s.enemyFrom !== null) {
+        active = team(false)[0];
+        cur = pos(active);
+        return enemy(s.enemyFrom);
+      }
+      const p = s.player;
+      active = units[p.selected];
+      cur = pos(p.cur);
+      origin = p.origin && pos(p.origin);
+      mode = p.mode;
+      index = p.index;
+      if (mode === "move") range = paths(active);
+      if (mode === "aim" || mode === "confirm") weapon = active.w[p.weapon];
+      if (mode === "confirm") {
+        target = units[p.target];
+        showForecast();
+      } else {
+        const hints = {
+          move: "请选择移动位置。",
+          weapon: "请选择武器。",
+          aim: "请选择攻击目标。",
+          browse: "请选择机体。",
+        };
+        say(
+          "战局已恢复",
+          hints[mode] ||
+            (origin
+              ? "已恢复移动位置。可攻击、待机或撤销移动。"
+              : "第 " + round + " 回合，继续执行任务。"),
+        );
+      }
+      render();
+      if (index >= choices.length) {
+        index = 0;
+        render();
+      }
+    }
+
+    const archive = $("archive");
+    function slotName(id) {
+      return id ? "手动档 " + number(id - 1) : "自动档";
+    }
+    function summary(s) {
+      return (
+        "第 " +
+        number(s.level) +
+        " 话　" +
+        chapters[s.level].name +
+        "　回合 " +
+        s.round
+      );
+    }
+    function openArchive() {
+      if (busy || (!done && modal)) return;
+      $("archiveTitle").textContent = done ? "读取战局" : "战斗存档";
+      showSlots();
+      archive.showModal();
+    }
+    function showSlots(notice = "") {
+      $("slotList").hidden = false;
+      $("slotConfirm").hidden = true;
+      $("slotNotice").textContent = notice;
+      $("slotList").replaceChildren();
+      for (let id = 0; id < 4; id++) {
+        const { data, error } = readSlot(id);
+        const row = document.createElement("div");
+        row.className = "slot";
+        const label = document.createElement("div");
+        let name = document.createElement("b");
+        name.textContent = slotName(id);
+        let info = document.createElement("div");
+        info.textContent = data ? summary(data) : error || "空位";
+        label.append(name, info);
+        if (data) {
+          let detail = document.createElement("small");
+          const alive = data.units.filter((u) => u.hp).length;
+          const allies = data.units
+            .slice(0, chapters[data.level].allies.length)
+            .filter((u) => u.hp);
+          const status = data.player
+            ? "我方可行动 " +
+              allies.filter((u) => !u.used).length +
+              " / " +
+              allies.length +
+              (data.player.mode === "confirm"
+                ? "　开火前"
+                : data.player.origin
+                  ? "　已移动"
+                  : "")
+            : "敌方阶段";
+          detail.textContent = status + "　敌军 " + (alive - allies.length);
+          const stamp = document.createElement("small");
+          stamp.textContent = new Date(data.time).toLocaleString("zh-CN", {
+            hour12: false,
+          });
+          label.append(detail, stamp);
+        }
+        row.append(label);
+        if (id) {
+          let write = document.createElement("button");
+          write.textContent = "存档";
+          write.id = "write" + id;
+          write.disabled = done;
+          write.onclick = () => {
+            const commit = () => {
+              const latest = readSlot(id);
+              if (latest.data?.time !== data?.time || latest.error !== error)
+                return showSlots("该存档已变化，请重新选择。");
+              const state = snapshot();
+              if (!writeSlot(id, state))
+                return showSlots("存档失败，请检查浏览器权限和剩余空间。");
+              checkpoint();
+              showSlots("已保存到" + slotName(id) + "。");
+            };
+            if (data || error)
+              askSlot(
+                "覆盖" + slotName(id) + "？",
+                (data ? summary(data) : error) + "。覆盖后无法撤销。",
+                "确认覆盖",
+                commit,
+              );
+            else commit();
+          };
+          row.append(write);
+        }
+        let load = document.createElement("button");
+        load.textContent = "读档";
+        load.id = "load" + id;
+        load.disabled = !data;
+        load.onclick = () =>
+          askSlot(
+            "读取" + slotName(id) + "？",
+            summary(data) + "。当前战局及自动档将被替换。",
+            "确认读档",
+            () => {
+              const latest = readSlot(id);
+              if (!latest.data || latest.data.time !== data.time)
+                return showSlots("该存档已变化或不可用，请重新选择。");
+              archive.close();
+              restore(latest.data);
+              save();
+              if (!bad) checkpoint();
+            },
+          );
+        row.append(load);
+        $("slotList").append(row);
+      }
+    }
+    function askSlot(title, detail, action, fn) {
+      $("slotList").hidden = true;
+      $("slotNotice").textContent = "";
+      $("slotConfirm").hidden = false;
+      $("askTitle").textContent = title;
+      $("askDetail").textContent = detail;
+      $("acceptSlot").textContent = action;
+      $("acceptSlot").onclick = fn;
+      $("cancelSlot").focus();
+    }
+    $("archiveBtn").onclick = openArchive;
+    $("closeArchive").onclick = () => archive.close();
+    $("cancelSlot").onclick = () => showSlots();
+    function prepareStage() {
+      stage = chapters[level];
+      terrain = stage.map;
+      base = { x: stage.base[0], y: stage.base[1] };
+      if (painted !== level) {
+        paintMap();
+        painted = level;
+      }
+      units = deploy();
+      $("chapter").innerHTML =
+        "<b>第 " + number(level) + " 话</b>　" + stage.name;
+      document.title = "钢铁战线 · " + stage.name;
+      $("goal").textContent = stage.goal;
+      round = 1;
+      bad = busy = done = false;
+      origin = range = target = weapon = null;
+      skip = false;
+      closeBox();
+    }
+    function start() {
+      prepareStage();
+      clearCheckpoint();
+      select(units[0]);
+      say("陆遥  /  苍隼", stage.brief);
+    }
+    function select(u) {
+      active = u;
+      cur = pos(u);
+      origin = null;
+      mode = "unit";
+      index = 0;
+      render();
+    }
+    function paths(u, limit = u.m) {
+      let queue = [{ ...pos(u), cost: 0, path: [] }],
+        map = new Map();
+      while (queue.length) {
+        queue.sort((a, b) => a.cost - b.cost);
+        let p = queue.shift();
+        if (map.has(key(p))) continue;
+        map.set(key(p), p);
+        for (let [dx, dy] of dirs) {
+          let x = p.x + dx,
+            y = p.y + dy,
+            t = tile(x, y),
+            q = { x, y },
+            cost = p.cost + (t === "m" ? 3 : t === "f" ? 2 : 1);
+          if (land(x, y) && cost <= limit && !at(q) && !map.has(key(q)))
+            queue.push({ ...q, cost, path: p.path.concat(q) });
+        }
+      }
+      return map;
+    }
+    function can(u, v, w) {
+      let d = dist(u, v);
+      return u.en >= w.c && d >= w.min && d <= w.d;
+    }
+    function best(u, v) {
+      return u.w.filter((w) => can(u, v, w)).sort((a, b) => b.p - a.p)[0];
+    }
+    function damage(v, w) {
+      return w
+        ? Math.round(
+            w.p * ({ f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1),
+          )
+        : 0;
+    }
+    function draw() {
+      C.drawImage(bg, 0, 0, 512, 320);
+      each((x, y, t) => {
+        let p = { x, y },
+          d = dist(active, p);
+        if (
+          (mode === "move" && range.has(key(p))) ||
+          (mode === "aim" && d <= weapon.d && d >= weapon.min)
+        ) {
+          B(
+            C,
+            x * 32 + 1,
+            y * 32 + 1,
+            30,
+            30,
+            mode === "move" ? "#007df095" : "#ff46278a",
+          );
+        }
+      });
+      if (stage.target) {
+        let [x, y] = stage.target;
+        C.save();
+        C.translate(x * 32 + 16, y * 32 + 16);
+        shape(C, "#8d5218", [-14, 0, 0, -14, 14, 0, 0, 14], gold, 2);
+        shape(C, gold, [-8, 1, 0, -8, 8, 1, 3, 1, 3, 7, -3, 7, -3, 1]);
+        C.restore();
+      }
+      for (let u of units)
+        if (u.hp) {
+          let x = u.x * 32,
+            y = u.y * 32;
+          C.globalAlpha = u.used ? 0.56 : 1;
+
+          robot(C, u, x, y, u.bad);
+          if (
+            !dist(u, base) ||
+            (stage.target && stage.target[0] === u.x && stage.target[1] === u.y)
+          ) {
+            C.save();
+            C.fillStyle = !dist(u, base) ? "#0659c1" : "#89500b";
+            C.fillRect(x, y, 10, 10);
+            C.fillStyle = "white";
+            C.font = "900 8px sans-serif";
+            C.fillText(!dist(u, base) ? "H" : "◆", x + 1.5, y + 8);
+            C.restore();
+          }
+          if (stage.boss && [4, 7].includes(u.i)) {
+            shape(C, gold, [x, y, x + 10, y, x, y + 10], ink, 1);
+          }
+          C.globalAlpha = 1;
+          B(C, x + 3, y + 28, 26, 4, ink);
+          B(
+            C,
+            x + 4,
+            y + 29,
+            Math.ceil((24 * u.hp) / u.max),
+            2,
+            u.used ? "#bbb" : u.bad ? "#ff4741" : "#52eaff",
+          );
+        }
+      for (let a of [-1, 1])
+        for (let b of [-1, 1]) {
+          let x = cur.x * 32 + 16 + a * 15,
+            y = cur.y * 32 + 16 + b * 15;
+          for (let i of [0, 1]) {
+            shape(
+              C,
+              null,
+              [x - a * 8, y, x, y, x, y - b * 8],
+              i ? gold : ink,
+              i ? 1.8 : 3,
+            );
+          }
+        }
+    }
+    function render() {
+      draw();
+      let u = active,
+        t = tile(cur.x, cur.y),
+        pic = ctx("pic");
+      pic.clearRect(0, 0, 32, 32);
+      robot(pic, u, 0, 0);
+      $("phase").textContent = bad ? "◆ 敌方阶段" : "◆ 我方阶段";
+      $("phase").style.color = bad ? "#ff8780" : "#75e4ff";
+      $("turn").textContent = "回合 " + String(round).padStart(2, "0");
+      $("info").innerHTML =
+        "<h2>" +
+        u.name +
+        "</h2><small>" +
+        u.pilot +
+        " · 移动 " +
+        u.m +
+        "</small>";
+      $("stats").innerHTML =
+        [
+          ["HP", u.hp, u.max, "#56e593"],
+          ["EN", u.en, 60, "#59bcff"],
+        ]
+          .map(
+            ([s, h, m, k]) =>
+              '<div class="row">' +
+              s +
+              "<span>" +
+              h +
+              " / " +
+              m +
+              '</span></div><div class="bar"><div style="width:' +
+              (100 * h) / m +
+              "%;background:" +
+              k +
+              '"></div></div>',
+          )
+          .join("") +
+        "<small>地形　" +
+        names[t] +
+        "　减伤 " +
+        ({ m: 30, h: 30, c: 20, f: 20 }[t] || 0) +
+        "%</small>";
+      $("count").textContent =
+        "我军 × " + team(false).length + "　 /　 敌军 × " + team(true).length;
+      $("archiveBtn").disabled = $("levels").disabled =
+        busy || (!done && !!modal);
+      $("end").disabled =
+        $("reset").disabled =
+        $("help").disabled =
+          busy || done || !!modal;
+      choices = [];
+      let add = (s, f) => choices.push([s, f]);
+      if (!busy && !done) {
+        if (mode === "unit" && !u.used && !u.bad) {
+          if (!origin)
+            add("移动", () => {
+              range = paths(u);
+              mode = "move";
+              say(u.pilot, "选择蓝色区域移动，抵达后可攻击或待机。");
+              menu();
+            });
+          add("攻击", () => {
+            mode = "weapon";
+            say(u.pilot, "选择武器。远程武器消耗 15 EN，相邻时可以使用近战。");
+            menu();
+          });
+          add("待机", finish);
+        } else if (mode === "weapon")
+          for (let w of u.w)
+            add(
+              w.n + "　" + w.min + (w.d > 1 ? "–" + w.d : "") + " 格　" + w.p,
+              () => {
+                if (u.en < w.c)
+                  return say(u.pilot, "能量不足！每回合恢复 10 EN。");
+                weapon = w;
+                mode = "aim";
+                let v = team(true).find((v) => can(u, v, w));
+                cur = pos(v || u);
+                say(
+                  u.pilot,
+                  v ? "选择红色范围内的敌机。" : "射程内没有敌机，请返回。",
+                );
+                menu();
+              },
+            );
+        else if (mode === "confirm")
+          add("开火　" + weapon.n, async () => {
+            checkpoint();
+            busy = true;
+            mode = "fight";
+            render();
+            await fight(u, target, weapon);
+            if (!check()) finish();
+          });
+        else if (mode === "browse" || mode === "unit") add("下一台机体", next);
+        if (mode !== "browse" && (mode !== "unit" || origin))
+          add("返回", cancel);
+      }
+      $("cmd").innerHTML = choices
+        .map(
+          ([s], i) =>
+            '<button class="' +
+            (i === index && ["unit", "weapon", "confirm"].includes(mode)
+              ? "sel"
+              : "") +
+            '">' +
+            s +
+            "</button>",
+        )
+        .join("");
+      [...$("cmd").children].forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            if (!modal) {
+              beep();
+              choices[i][1]();
+            }
+          }),
+      );
+    }
+    function menu() {
+      index = 0;
+      render();
+    }
+    function next() {
+      let a = team(false).filter((u) => !u.used);
+      if (a.length) select(a[(a.indexOf(active) + 1) % a.length]);
+    }
+    function cancel() {
+      if (mode === "confirm") mode = "aim";
+      else if (mode === "aim") {
+        cur = pos(active);
+        mode = "weapon";
+      } else if (["move", "weapon"].includes(mode)) {
+        cur = pos(active);
+        mode = "unit";
+      } else if (origin) {
+        Object.assign(active, origin);
+        origin = null;
+        cur = pos(active);
+        mode = "unit";
+      } else mode = "browse";
+      say("通信员", "点击我方机体下达指令，或查看敌机的武器射程。");
+      menu();
+      checkpoint();
+    }
+    function showForecast() {
+      const v = target;
+      let d = damage(v, weapon),
+        w = best(v, active);
+      say(
+        "战斗预测",
+        v.name +
+          " HP " +
+          v.hp +
+          "　伤害 " +
+          d +
+          "　" +
+          (d >= v.hp
+            ? "预计击破！"
+            : w
+              ? "反击伤害 " + damage(active, w)
+              : "无法反击"),
+      );
+    }
+    function pick(p) {
+      if (busy || modal || done) return;
+      beep();
+      if (mode === "move") {
+        if (!range.has(key(p))) return say(active.pilot, "无法到达该位置。");
+        origin = pos(active);
+        Object.assign(active, pos(p));
+        selectMoved();
+        checkpoint();
+        return;
+      }
+      let v = at(p);
+      if (mode === "aim") {
+        if (!v?.bad || !can(active, v, weapon))
+          return say(active.pilot, "请瞄准射程内的敌机。");
+        target = v;
+        cur = pos(v);
+        mode = "confirm";
+        showForecast();
+        menu();
+        return;
+      }
+      if (["weapon", "confirm"].includes(mode)) return;
+      if (origin) {
+        if (v === active) return;
+        return say(active.pilot, "请先攻击、待机或返回。");
+      }
+      if (v === active && mode === "unit" && !v.bad && !v.used) {
+        choices[0][1]();
+        return;
+      }
+      if (v) {
+        select(v);
+        say(
+          v.pilot,
+          v.bad
+            ? "近战 " +
+                v.w[0].p +
+                "　远程 " +
+                v.w[1].p +
+                "　射程 " +
+                v.w[1].min +
+                "–" +
+                v.w[1].d +
+                " 格"
+            : v.used
+              ? "本回合已行动。"
+              : "准备就绪，请下达指令。",
+        );
+      } else {
+        cur = pos(p);
+        mode = "browse";
+        menu();
+      }
+    }
+    function selectMoved() {
+      cur = pos(active);
+      mode = "unit";
+      say(
+        active.pilot,
+        atGoal(active)
+          ? "已抵达目标，选择待机即可完成任务。"
+          : team(true).some((v) => best(active, v))
+            ? "已进入射程！选择攻击，或返回撤销移动。"
+            : "射程内没有可攻击的敌机。选择待机或返回。",
+      );
+      menu();
+    }
+    let skip = false;
+    const wait = (n) => new Promise((r) => setTimeout(r, n));
+    async function strike(u, v, w) {
+      u.en -= w.c;
+      let d = damage(v, w);
+      v.hp = Math.max(0, v.hp - d);
+      say(
+        u.pilot,
+        u.name +
+          " 发动「" +
+          w.n +
+          "」！ " +
+          v.name +
+          " 受到 " +
+          d +
+          " 伤害" +
+          (v.hp ? "。" : "，击破！"),
+      );
+      if (skip) return;
+      $("overlay").innerHTML =
+        '<canvas id="battle" width="256" height="128"></canvas>';
+      let c = surface("battle", 256, 128, 6);
+      beep(230);
+      for (let i = 0; i < 32 && !skip; i++) {
+        let t = i / 31,
+          x = u.bad ? 210 : 46,
+          y = 256 - x,
+          s = u.bad ? -1 : 1,
+          hit = 14,
+          age = i - hit;
+        c.fillStyle = gradient(c, 0, 90, "#234475", "#779fc4", "#ffdba5");
+        c.fillRect(0, 0, 256, 128);
+        oval(c, "#fffad9", 166, 48, 14, 14);
+        for (let z = 0; z < 3; z++) {
+          let pts = [0, 95];
+          for (let j = 0; j <= 256; j += 2)
+            pts.push(
+              j,
+              49 +
+                z * 12 +
+                noise(j + t * 10, z * 50, 22) * 15 +
+                noise(j, z * 30, 5) * 4,
+            );
+          shape(c, ["#6f819c", "#4c6580", "#294563"][z], pts.concat(256, 95));
+        }
+        c.fillStyle = gradient(c, 88, 23, "#37536c", "#162638");
+        c.fillRect(0, 88, 256, 40);
+        for (let j = -4; j < 9; j++)
+          shape(
+            c,
+            null,
+            [128 + j * 26, 88, 128 + j * 51, 110],
+            "#7896af66",
+            0.5,
+          );
+        for (let h of [90, 94, 102])
+          shape(c, null, [0, h, 256, h], "#91a8c144", 0.4);
+        for (let a of [u, v]) {
+          let l = a.bad ? 152 : 10;
+          c.font = "bold 8px sans-serif";
+          c.fillStyle = "white";
+          c.fillText(a.name + "    " + a.hp + " / " + a.max, l, 12);
+          B(c, l, 15, 94, 3, ink);
+          B(c, l, 15, (94 * a.hp) / a.max, 2, a.bad ? "#ff6552" : "#5affad");
+        }
+        function pose(a, X, Y, tilt) {
+          c.save();
+          c.translate(X, Y);
+          c.rotate(tilt);
+          c.scale(1.92, 1.92);
+          robot(c, a, -16, -15, a.bad);
+          c.restore();
+        }
+        let dash = Math.max(0, 1 - Math.abs(age) / 10),
+          kick = age < 0 ? 0 : Math.exp(-age * 0.23);
+        pose(
+          u,
+          x + s * (w.c ? -5 * dash : 111 * dash * dash),
+          71 - 13 * Math.sin(dash * Math.PI),
+          s * dash * 0.17,
+        );
+        if (v.hp || age < 6)
+          pose(v, y + s * kick * 9, 71 - kick * 5, s * kick * 0.35);
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        if (i >= 5 && age <= 0 && w.c) {
+          let h = x + ((y - x) * (i - 5)) / 9;
+          c.shadowBlur = 24;
+          c.shadowColor = u.bad ? "#ff4816" : "#0bcfff";
+          shape(c, null, [h - s * 42, 69, h, 69], c.shadowColor, 5);
+          shape(c, null, [h - s * 35, 69, h, 69], "white", 1.4);
+        }
+        if (!w.c && Math.abs(age) < 4)
+          shape(c, "#ccfaff", [
+            y - s * 30,
+            31,
+            y + s * 5,
+            67,
+            y + s * 30,
+            96,
+            y - s * 3,
+            73,
+          ]);
+        if (age === 0) beep(88);
+        if (age >= 0) {
+          c.globalAlpha = Math.max(0, 1 - age / 15);
+          let size = 9 + age * (v.hp ? 1.5 : 3);
+          let g = c.createRadialGradient(y, 68, 0, y, 68, size);
+          g.addColorStop(0, "white");
+          g.addColorStop(0.4, "#ffad2c");
+          g.addColorStop(1, "#ff451100");
+          oval(c, g, y, 68, size, size);
+          for (let j = 0; j < 24; j++) {
+            let a = j * 2.4,
+              r = (age + 2) * ((j % 5) + 1);
+            shape(
+              c,
+              null,
+              [
+                y + Math.cos(a) * r * 0.6,
+                68 + Math.sin(a) * r * 0.6,
+                y + Math.cos(a) * r,
+                68 + Math.sin(a) * r,
+              ],
+              j % 2 ? "#ffc34a" : "white",
+              1.3,
+            );
+          }
+        }
+        c.restore();
+        if (age >= 0) {
+          c.font = "italic 900 15px sans-serif";
+          c.lineWidth = 2;
+          c.strokeStyle = ink;
+          c.fillStyle = gold;
+          c.strokeText("-" + d, y - 18, 43 - age * 0.63);
+          c.fillText("-" + d, y - 18, 43 - age * 0.63);
+        }
+        B(c, 0, 108, 256, 20, "#0a1627");
+        c.font = "bold 8px sans-serif";
+        c.fillStyle = "white";
+        c.fillText(u.name + "    ▶    " + w.n, 10, 121);
+        c.fillText("点击跳过", 210, 121);
+        await wait(29);
+      }
+      $("overlay").innerHTML = "";
+    }
+    async function fight(u, v, w) {
+      skip = false;
+      await strike(u, v, w);
+      let r = best(v, u);
+      if (v.hp && r) await strike(v, u, r);
+      render();
+    }
+    function atGoal(u) {
+      return (
+        stage.target &&
+        u.hp &&
+        !u.bad &&
+        u.x === stage.target[0] &&
+        u.y === stage.target[1]
+      );
+    }
+    function check(endRound = false, arrival = false) {
+      let loss = at(base)?.bad || !team(false).length;
+      let win =
+        !loss &&
+        (stage.target
+          ? arrival
+          : stage.boss
+            ? !team(true).some((u) => [4, 7].includes(u.i))
+            : !team(true).length ||
+              (stage.hold && endRound && round >= stage.hold));
+      if (!win && !loss) return false;
+      done = true;
+      clearCheckpoint();
+      busy = false;
+      if (win) {
+        records[level] = Math.min(records[level] || Infinity, round);
+        save();
+      }
+      let last = level === chapters.length - 1;
+      let msg = win
+        ? stage.end
+        : at(base)?.bad
+          ? "敌军占领了基地。"
+          : "我军已全灭。";
+      say("作战司令部", msg);
+      box(
+        win ? (last ? "终章胜利" : "作战胜利") : "作战失败",
+        msg +
+          "<br>用时 " +
+          round +
+          " 回合　击破 " +
+          (stage.foes.length - team(true).length) +
+          " 台<br>战役进度 " +
+          Object.keys(records).length +
+          " / " +
+          chapters.length +
+          (win ? "　最佳 " + records[level] + " 回合" : "") +
+          (!saved ? "　未存盘" : ""),
+        win && !last ? "下一话" : "重新挑战",
+        win && !last ? () => launch(level + 1) : start,
+      );
+      let button = document.createElement("button");
+      button.textContent = "战役选关";
+      button.onclick = list;
+      $("yes").after(button);
+      return true;
+    }
+    function finish() {
+      if (check(false, atGoal(active))) return;
+      active.used = true;
+      origin = null;
+      busy = false;
+      if (team(false).every((u) => u.used)) enemy();
+      else {
+        next();
+        checkpoint();
+        say(active.pilot, "轮到我了。请下达指令！");
+      }
+    }
+    async function enemy(from = stage.allies.length) {
+      if (check(false, team(false).some(atGoal))) return;
+      bad = busy = true;
+      mode = "enemy";
+      origin = null;
+      say("警报", "进入敌方回合。遭到攻击时将自动反击。");
+      render();
+      checkpoint(from);
+      await wait(550);
+      // Resume by original roster index, even when earlier enemies were destroyed.
+      for (let i = from; i < units.length; i++) {
+        let u = units[i];
+        if (!u.hp) continue;
+        active = u;
+        cur = pos(u);
+        render();
+        await wait(220);
+        let all = [...paths(u, 100).values()],
+          goal = all.find((p) => !dist(p, base));
+        let options = all.filter((p) => p.cost <= u.m);
+        let preferred = options.find((p) => !dist(p, base)),
+          victim;
+        if (!preferred) {
+          let attacks = options
+            .flatMap((p) =>
+              team(false).map((v) => ({
+                p,
+                v,
+                w: best({ ...u, ...pos(p) }, v),
+              })),
+            )
+            .filter((a) => a.w);
+          attacks.sort(
+            (a, b) =>
+              damage(b.v, b.w) - damage(a.v, a.w) ||
+              dist(a.p, base) - dist(b.p, base),
+          );
+          if (attacks.length) {
+            preferred = attacks[0].p;
+            victim = attacks[0].v;
+          } else if (goal) {
+            preferred = options
+              .filter((p) => goal.path.some((q) => !dist(q, p)))
+              .pop();
+          } else
+            preferred = options.sort(
+              (a, b) => dist(a, base) - dist(b, base),
+            )[0];
+        }
+        for (let q of preferred?.path || []) {
+          Object.assign(u, q);
+          cur = pos(u);
+          draw();
+          await wait(100);
+        }
+        render();
+        if (check()) return;
+        if (victim) {
+          await fight(u, victim, best(u, victim));
+          if (check()) return;
+        }
+        checkpoint(i + 1);
+      }
+      if (check(true)) return;
+      bad = busy = false;
+      round++;
+      for (let u of units) {
+        u.used = false;
+        u.en = Math.min(60, u.en + 10);
+      }
+      select(team(false)[0]);
+      checkpoint();
+      say(
+        "作战司令部",
+        "第 " + round + " 回合，能量恢复 10 点。继续守住基地！",
+      );
+    }
+    function closeBox() {
+      modal = null;
+      $("overlay").innerHTML = "";
+    }
+    function box(title, msg, label, fn) {
+      modal = fn;
+      $("overlay").innerHTML =
+        '<div class="box"><h2>' +
+        title +
+        "</h2><p>" +
+        msg +
+        '</p><hr><button id="yes">' +
+        label +
+        "</button> " +
+        (done ? "" : '<button id="no">返回</button>') +
+        "</div>";
+      $("yes").onclick = () => {
+        closeBox();
+        fn();
+      };
+      if ($("no"))
+        $("no").onclick = () => {
+          closeBox();
+          render();
+        };
+      render();
+    }
+    $("help").onclick = () =>
+      box(
+        "作战手册",
+        stage.goal +
+          "。" +
+          stage.tip +
+          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 双方自动反击一次，远程耗 15 EN，每回合恢复 10。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。",
+        "明白",
+        render,
+      );
+    $("reset").onclick = () =>
+      box("重新开始", "当前战局和自动档将清空，手动档保留。", "重开", start);
+    $("end").onclick = () =>
+      box("结束回合", "剩余机体将待机，已移动的位置会保留。", "确定", enemy);
+    $("sound").onclick = () => {
+      mute = !mute;
+      $("sound").textContent = mute ? "♪ 静音" : "♪ 音效";
+      beep();
+    };
+    $("map").onclick = (e) => {
+      let r = $("map").getBoundingClientRect();
+      pick({
+        x: Math.floor((16 * (e.clientX - r.left)) / r.width),
+        y: Math.floor((10 * (e.clientY - r.top)) / r.height),
+      });
+    };
+    $("overlay").onclick = () => {
+      if (busy) skip = true;
+    };
+    document.onkeydown = (e) => {
+      if ($("missions").open || archive.open) return;
+      if (
+        e.key.toLowerCase() === "s" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        openArchive();
+        return;
+      }
+      let k = e.key.toLowerCase(),
+        i = ["arrowright", "arrowdown", "arrowleft", "arrowup"].indexOf(k),
+        ok = ["z", "enter", " "].includes(k),
+        back = ["escape", "x"].includes(k);
+      if (i < 0 && !ok && !back && k !== "tab") return;
+      e.preventDefault();
+      if (modal) {
+        if (ok) $("yes").click();
+        else if (back) $("no")?.click();
+        return;
+      }
+      if (busy) {
+        skip = true;
+        return;
+      }
+      beep();
+      if (back) return cancel();
+      if (k === "tab") {
+        if (!origin && ["unit", "browse"].includes(mode)) next();
+        return;
+      }
+      let grid = ["move", "aim", "browse"].includes(mode);
+      if (ok) return grid ? pick(cur) : choices[index]?.[1]();
+      if (i >= 0) {
+        if (!grid && (i % 2 || mode !== "unit" || origin)) {
+          index = (index + (i < 2 ? 1 : -1) + choices.length) % choices.length;
+          render();
+        } else {
+          if (!grid) mode = "browse";
+          let [dx, dy] = dirs[i],
+            p = { x: cur.x + dx, y: cur.y + dy };
+          if (tile(p.x, p.y)) cur = p;
+          render();
+        }
+      }
+    };
+    const resume = readSlot(0);
+    if (resume.data) restore(resume.data);
+    else {
+      start();
+      if (resume.error) autoStatus(resume.error + "，未能自动续玩。");
+    }
+  </script>
+</html>
