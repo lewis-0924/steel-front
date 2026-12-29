@@ -4,7 +4,10 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>钢铁战线 · 海岸防卫战</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2028%22%3E%3Crect%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%226%22%20fill%3D%22%230c1d38%22/%3E%3Cpath%20fill%3D%22%23ffda56%22%20d%3D%22M1%206L14%2012%2027%206%2024%2011%2017%2014%2022%2013%2019%2017%2014%2020%209%2017%206%2013%2011%2014%204%2011Z%22/%3E%3Cpath%20fill%3D%22%23e4f3ff%22%20d%3D%22M14%207L17%2011%2014%2022%2011%2011Z%22/%3E%3Cpath%20fill%3D%22%2318c9fc%22%20d%3D%22M14%2011L16%2013%2014%2019%2012%2013Z%22/%3E%3C/svg%3E" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2028%22%3E%3Crect%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%226%22%20fill%3D%22%230c1d38%22/%3E%3Cpath%20fill%3D%22%23ffda56%22%20d%3D%22M1%206L14%2012%2027%206%2024%2011%2017%2014%2022%2013%2019%2017%2014%2020%209%2017%206%2013%2011%2014%204%2011Z%22/%3E%3Cpath%20fill%3D%22%23e4f3ff%22%20d%3D%22M14%207L17%2011%2014%2022%2011%2011Z%22/%3E%3Cpath%20fill%3D%22%2318c9fc%22%20d%3D%22M14%2011L16%2013%2014%2019%2012%2013Z%22/%3E%3C/svg%3E"
+  />
   <style>
     * {
       box-sizing: border-box;
@@ -853,6 +856,31 @@
     >
   </dialog>
   <style>
+    #mixer {
+      width: min(94vw, 420px);
+    }
+    #mixer label {
+      display: grid;
+      grid-template-columns: auto 1fr 3.5em;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    #mixer input {
+      width: 100%;
+      min-width: 0;
+      accent-color: #6fe4ff;
+      cursor: pointer;
+    }
+    #mixer output {
+      text-align: right;
+      color: #8febff;
+      font-variant-numeric: tabular-nums;
+    }
+    #mixer small {
+      margin-top: 14px;
+      color: #bad0ea;
+    }
     #theater {
       width: min(94vw, 940px, 134vh);
       padding: 14px;
@@ -923,6 +951,30 @@
       }
     }
   </style>
+  <dialog id="mixer" class="system" aria-label="声音设置">
+    <div class="row">
+      <h2>声音设置</h2>
+      <button id="closeMixer">完成</button>
+    </div>
+    <label
+      >背景音乐<input id="musicVolume" type="range" min="0" max="100" /><output
+        id="musicValue"
+        for="musicVolume"
+      ></output
+    ></label>
+    <label
+      >游戏音效<input id="effectVolume" type="range" min="0" max="100" /><output
+        id="effectValue"
+        for="effectVolume"
+      ></output
+    ></label>
+    <div class="row">
+      <button id="muteAll"></button><button id="testSound">试听音效</button>
+    </div>
+    <small id="audioStatus"
+      >按 M 快速静音或恢复声音。进入战斗和武器演示时会自动切换配乐。</small
+    >
+  </dialog>
   <dialog id="theater" class="system" aria-label="武器演示">
     <div class="row">
       <h2>武器演示</h2>
@@ -958,8 +1010,8 @@
       <nav>
         <button id="archiveBtn" title="战斗存档与读档 (S)">存读档</button
         ><button id="levels">选关</button><button id="watch">演示</button
-        ><button id="sound">♪ 音效</button><button id="help">? 玩法</button
-        ><button id="reset">↻ 重开</button>
+        ><button id="sound" title="声音设置（M 静音）">♪ 声音</button
+        ><button id="help">? 玩法</button><button id="reset">↻ 重开</button>
       </nav>
     </header>
     <div id="storageWarning" role="status" hidden></div>
@@ -1010,6 +1062,7 @@
       ><span id="count"></span>
     </footer>
   </main>
+  <script async src="audio-bank.js"></script>
   <script>
     const $ = (s) => document.getElementById(s),
       ctx = (s) => $(s).getContext("2d"),
@@ -2240,20 +2293,469 @@
       team = (e) => units.filter((u) => u.hp && u.bad === e),
       pos = ({ x, y }) => ({ x, y }),
       key = (p) => p.x + 16 * p.y;
-    function beep(f = 550) {
-      if (mute) return;
+    // Keep the score independent of campaign state and save slots.
+    const audioKey = "steel-front-audio-v1";
+    let musicVolume = 42,
+      effectVolume = 75;
+    try {
+      const saved = JSON.parse(localStorage.getItem(audioKey));
+      if (saved) {
+        mute = saved.mute === true;
+        if (Number.isFinite(saved.music))
+          musicVolume = Math.max(0, Math.min(100, saved.music));
+        if (Number.isFinite(saved.effects))
+          effectVolume = Math.max(0, Math.min(100, saved.effects));
+      }
+    } catch {}
+    const samples = {},
+      tracks = {};
+    let master,
+      effects,
+      noiseBuffer,
+      decoding = false,
+      combat = false,
+      stopAttack;
+    function fade(node, value, seconds = 0.015) {
+      const t = ac.currentTime;
+      node.gain.cancelScheduledValues(t);
+      node.gain.setTargetAtTime(value, t, seconds);
+    }
+    function mix() {
+      if (!master) return;
+      fade(master, mute ? 0 : 1);
+      fade(effects, effectVolume / 100);
+      for (const [name, track] of Object.entries(tracks)) {
+        const playing = name === (combat ? "battle" : "map");
+        fade(
+          track,
+          playing ? (musicVolume / 100) * (combat ? 0.7 : 0.9) : 0,
+          0.075,
+        );
+      }
+    }
+    function battleMusic(enabled) {
+      combat = enabled;
+      mix();
+    }
+    // Both loops keep their playhead across attacks, counters and previews.
+    function loadSounds() {
+      if (!master || decoding || typeof steelAudioBank === "undefined") return;
+      decoding = true;
+      for (const [name, data] of Object.entries(steelAudioBank)) {
+        const bytes = Uint8Array.fromBase64
+          ? Uint8Array.fromBase64(data)
+          : Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+        ac.decodeAudioData(bytes.buffer)
+          .then((buffer) => {
+            if (name !== "map" && name !== "battle") {
+              samples[name] = buffer;
+              return;
+            }
+            const source = ac.createBufferSource(),
+              channel = ac.createGain();
+            source.buffer = buffer;
+            source.loop = true;
+            channel.gain.value = 0;
+            source.connect(channel).connect(master);
+            tracks[name] = channel;
+            source.start();
+            mix();
+          })
+          .catch(() => {
+            $("audioStatus").textContent =
+              "部分音频解码失败，请更新浏览器后重试。";
+          });
+      }
+    }
+    function unlockAudio() {
+      if (mute || document.hidden) return;
       try {
-        ac ??= new AudioContext();
-        let o = ac.createOscillator(),
-          g = ac.createGain();
-        o.type = "square";
-        o.frequency.value = f;
-        g.gain.value = 0.035;
-        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.11);
-        o.connect(g).connect(ac.destination);
-        o.start();
-        o.stop(ac.currentTime + 0.12);
-      } catch {}
+        if (!ac) {
+          ac = new (window.AudioContext || window.webkitAudioContext)();
+          const limiter = ac.createDynamicsCompressor();
+          limiter.threshold.value = -9;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 10;
+          master = ac.createGain();
+          effects = ac.createGain();
+          effects.connect(master).connect(limiter).connect(ac.destination);
+          noiseBuffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          mix();
+          loadSounds();
+        }
+        if (ac.state !== "running") ac.resume().catch(() => {});
+      } catch {
+        $("audioStatus").textContent = "当前浏览器未能启动音频，仍可静音游玩。";
+      }
+    }
+    if (typeof window !== "undefined") {
+      for (const event of ["pointerdown", "keydown", "click"])
+        window.addEventListener(event, unlockAudio, true);
+      window.addEventListener("steel-audio-ready", loadSounds);
+      document.addEventListener("visibilitychange", () => {
+        if (!ac) return;
+        if (document.hidden) {
+          stopAttack?.();
+          ac.suspend().catch(() => {});
+        } else unlockAudio();
+      });
+    }
+    // Schedule on the audio clock. All layers share a short release on cancel.
+    function voices(bus, direction = 0, hit = 0) {
+      const now = ac.currentTime;
+      const group = ac.createGain(),
+        sources = [];
+      if (direction && ac.createStereoPanner) {
+        const pan = ac.createStereoPanner();
+        pan.pan.setValueAtTime(-direction * 0.34, now);
+        pan.pan.setValueAtTime(-direction * 0.34, now + hit * 0.5);
+        pan.pan.linearRampToValueAtTime(direction * 0.34, now + hit);
+        group.connect(pan).connect(bus);
+      } else group.connect(bus);
+      function play(
+        source,
+        out,
+        at,
+        duration,
+        volume,
+        rise,
+        hold = false,
+        offset = 0,
+      ) {
+        const start = now + at,
+          end = start + duration;
+        const volumeNode = ac.createGain(),
+          g = volumeNode.gain;
+        g.setValueAtTime(0, start);
+        g.linearRampToValueAtTime(volume, start + rise);
+        if (hold)
+          g.setValueAtTime(volume, end - Math.min(0.09, duration * 0.3));
+        g.exponentialRampToValueAtTime(0.0001, end);
+        out.connect(volumeNode).connect(group);
+        if (offset) source.start(start, offset);
+        else source.start(start);
+        source.stop(end);
+        sources.push(source);
+      }
+      function tone(
+        at,
+        duration,
+        from,
+        to,
+        volume,
+        type = "sine",
+        rise = 0.005,
+      ) {
+        const osc = ac.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, now + at);
+        osc.frequency.exponentialRampToValueAtTime(to, now + at + duration);
+        play(osc, osc, at, duration, volume, rise);
+      }
+      function hiss(at, duration, from, to, volume, rise = 0.004) {
+        const src = ac.createBufferSource(),
+          filter = ac.createBiquadFilter();
+        src.buffer = noiseBuffer;
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(from, now + at);
+        filter.frequency.exponentialRampToValueAtTime(to, now + at + duration);
+        src.connect(filter);
+        play(
+          src,
+          filter,
+          at,
+          duration,
+          volume,
+          rise,
+          false,
+          Math.random() * 0.2,
+        );
+      }
+      function sample(name, at, rate, volume, duration) {
+        if (!samples[name]) return;
+        const src = ac.createBufferSource();
+        src.buffer = samples[name];
+        src.playbackRate.value = rate;
+        play(src, src, at, duration, volume, 0.004, true);
+      }
+      function stop() {
+        fade(group, 0, 0.005);
+        for (const src of sources) src.stop(ac.currentTime + 0.03);
+        sources.length = 0;
+      }
+      return { tone, hiss, sample, stop };
+    }
+    function beep(f = 550) {
+      if (!effects || mute || !effectVolume || document.hidden) return;
+      const { tone } = voices(effects);
+      tone(0, 0.1, f, f * 1.15, 0.105, "triangle");
+      if (f > 700) tone(0.065, 0.18, f * 1.5, f * 1.52, 0.09);
+    }
+    // Times are seconds. Fractional beats use the same hit frame as Duel.
+    function weaponSound(duel, { tone, hiss, sample }) {
+      const h = duel.hit / 1000;
+      const lock = (at, speed) => sample("servo", at, speed, 0.58, 1.1 / speed);
+      const blade = (at, speed) =>
+        sample("slice", at, speed, 0.72, 0.9 / speed);
+      const boom = (at, speed, volume, length) =>
+        sample("blast", at, speed, volume, length);
+      const thud = (at, pitch, strength = 0.36) => {
+        tone(at, 0.39, pitch, 36, strength);
+        hiss(at, 0.24, 2800, 180, strength * 1.8);
+      };
+      const charge = (time, low, high) => {
+        tone(0, time, low, high, 0.12, "triangle", time * 0.86);
+        hiss(0, time, 220, 3500, 0.21, time * 0.87);
+      };
+      const repeat = (count, f) => {
+        for (let i = 0; i < count; i++) f(i);
+      };
+      if (duel.special) {
+        hiss(0, 0.37, 5200, 420, 0.32, 0.065);
+        tone(h * 0.1, 0.4, 179, 48, 0.23);
+      }
+      if (duel.heat) tone(0, 0.44, 190, 890, 0.085, "sawtooth", 0.17);
+      // Each launch returns its own contact sound so a dodge can bypass it.
+      const cues = {
+        saber() {
+          tone(0, 0.43, 105, 960, 0.15, "triangle", 0.15);
+          blade(h * 0.62, 1.6);
+          tone(h * 0.76, 0.32, 1320, 91, 0.12, "sawtooth", 0.09);
+          return () => {
+            thud(h, 185);
+            tone(h, 0.48, 1820, 1690, 0.13);
+          };
+        },
+        pulse() {
+          charge(h * 0.46, 320, 920);
+          repeat(3, (i) =>
+            tone(
+              h * (0.46 + i * 0.076),
+              0.22,
+              1550 - i * 125,
+              92,
+              0.19,
+              "triangle",
+            ),
+          );
+          return () =>
+            repeat(3, (i) => thud(h + i * 0.056, 330 - i * 60, 0.21));
+        },
+        inferno() {
+          charge(h * 0.84, 48, 380);
+          repeat(7, (i) =>
+            hiss(0.21 + i * 0.15, 0.51, 290, 1700 + i * 260, 0.34, 0.16),
+          );
+          blade(h * 0.77, 0.96);
+          hiss(h * 0.85, 0.47, 6800, 95, 0.65, 0.15);
+          return () => {
+            boom(h, 1.15, 0.82, 0.8);
+            repeat(5, (i) =>
+              hiss(h + i * 0.09, 0.42, 1300 + i * 530, 200, 0.52),
+            );
+            tone(h, 0.75, 158, 29, 0.38);
+          };
+        },
+        arc() {
+          repeat(8, (i) =>
+            tone(i * 0.091, 0.11, 455 + i * 120, 92, 0.09, "sawtooth"),
+          );
+          blade(h * 0.65, 1.9);
+          blade(h * 0.75, 2.35);
+          return () =>
+            repeat(6, (i) => {
+              hiss(h + i * 0.048, 0.092, 6200, 760, 0.43);
+              tone(h + i * 0.048, 0.09, 1200 + i * 177, 49, 0.135, "square");
+            });
+        },
+        missiles() {
+          repeat(3, (i) => {
+            const t = h * (0.14 + i * 0.115);
+            hiss(t, 0.64, 3200, 340, 0.35, 0.047);
+            tone(t, 0.61, 240 + i * 95, 1330, 0.095, "triangle", 0.23);
+          });
+          return () =>
+            repeat(3, (i) =>
+              boom(h * (0.77 + i * 0.115), 2.3 - i * 0.4, 0.45, 0.49),
+            );
+        },
+        meteor() {
+          charge(h * 0.32, 400, 1720);
+          repeat(13, (i) => {
+            const t = h * (0.31 + 0.022 * i);
+            tone(t, 0.49, 1900 - i * 57, 120, 0.091, "triangle");
+            hiss(t, 0.25, 3600, 970, 0.15);
+          });
+          return () => {
+            repeat(13, (i) => thud(h * (0.79 + 0.022 * i), 250 + i * 13, 0.14));
+            boom(h, 1.54, 0.62, 0.68);
+            repeat(5, (i) =>
+              tone(h + i * 0.056, 0.46, 1230 + i * 235, 1100 + i * 230, 0.07),
+            );
+          };
+        },
+        punch() {
+          lock(0, 2.1);
+          hiss(h * 0.7, 0.29, 310, 1820, 0.53, 0.15);
+          return () => {
+            thud(h, 164, 0.54);
+            tone(h + 0.036, 0.32, 690, 440, 0.13, "triangle");
+          };
+        },
+        cannon() {
+          lock(0, 2.45);
+          charge(h * 0.61, 72, 227);
+          boom(h * 0.61, 1.94, 0.59, 0.45);
+          tone(h * 0.61, 0.43, 515, 77, 0.24);
+          return () => {
+            thud(h, 114);
+            boom(h, 1.31, 0.6, 0.57);
+          };
+        },
+        fault() {
+          repeat(3, (i) => lock(0.12 + i * 0.23, 2.75));
+          charge(h * 0.56, 38, 250);
+          boom(h * 0.56, 0.95, 0.72, 0.92);
+          repeat(10, (i) => thud(h * (0.6 + i * 0.05), 95 + i * 12, 0.19));
+          return () => {
+            tone(h, 0.82, 98, 25, 0.46);
+            boom(h, 0.75, 0.73, 0.84);
+            repeat(4, (i) => hiss(h + 0.11 * i, 0.43, 3100, 190, 0.35));
+          };
+        },
+        claw() {
+          hiss(0.18, 0.48, 300, 3100, 0.32, 0.29);
+          repeat(3, (i) => blade(h * 0.71 + i * 0.047, 2.7 + i * 0.31));
+          return () =>
+            repeat(3, (i) =>
+              tone(h + i * 0.032, 0.2, 1330 + i * 310, 87, 0.16, "sawtooth"),
+            );
+        },
+        rapid() {
+          repeat(7, (i) => {
+            const t = h * (0.21 + i * 0.094);
+            hiss(t, 0.113, 4400, 580, 0.54);
+            tone(t, 0.13, 186, 62, 0.27, "triangle");
+          });
+          return () => {
+            repeat(7, (i) =>
+              hiss(h * (0.45 + i * 0.094), 0.14, 7800, 1320, 0.32),
+            );
+            thud(h, 217, 0.27);
+            tone(h + 0.024, 0.32, 1280, 930, 0.095, "triangle");
+          };
+        },
+        crescent() {
+          charge(h * 0.68, 147, 644);
+          blade(h * 0.54, 1.15);
+          tone(h * 0.67, 0.53, 820, 63, 0.14, "triangle", 0.12);
+          return () => {
+            thud(h, 205);
+            blade(h + 0.045, 1.78);
+          };
+        },
+        rail() {
+          charge(h * 0.86, 85, 1420);
+          repeat(4, (i) =>
+            tone(
+              h * (0.26 + i * 0.11),
+              0.21,
+              270 + i * 130,
+              1150 + i * 200,
+              0.109,
+            ),
+          );
+          hiss(h * 0.86, 0.24, 8200, 240, 0.74);
+          tone(h * 0.86, 0.34, 1900, 41, 0.17, "sawtooth");
+          return () => {
+            boom(h, 1.82, 0.63, 0.52);
+            tone(h, 0.54, 2530, 2120, 0.073);
+          };
+        },
+        dagger() {
+          lock(0.015, 3.5);
+          hiss(h * 0.66, 0.24, 530, 6500, 0.34, 0.15);
+          return () => {
+            blade(h - 0.045, 3.25);
+            tone(h, 0.39, 2490, 2310, 0.14);
+          };
+        },
+        sniper() {
+          repeat(3, (i) => tone(0.08 + i * 0.3, 0.13, 1340, 1340, 0.063));
+          thud(h * 0.86, 235);
+          hiss(h * 0.86, 0.48, 7600, 940, 0.46);
+          return () => {
+            tone(h, 0.57, 2230, 340, 0.15);
+            thud(h, 353, 0.28);
+          };
+        },
+        ram() {
+          tone(0, h, 42, 143, 0.126, "sawtooth", h * 0.87);
+          hiss(h * 0.4, 0.55, 320, 3600, 0.45, 0.42);
+          return () => {
+            thud(h, 83, 0.52);
+            lock(h, 1.87);
+            thud(h + 0.11, 126, 0.24);
+          };
+        },
+        grenade() {
+          tone(h * 0.3, 0.23, 390, 61, 0.32, "triangle");
+          tone(h * 0.32, 0.68, 1460, 320, 0.094, "sine", 0.35);
+          return () => {
+            boom(h, 1.65, 0.76, 0.58);
+            repeat(6, (i) => hiss(h + 0.063 * i, 0.17, 5200, 1100, 0.31));
+          };
+        },
+        hammer() {
+          lock(0.09, 1.26);
+          hiss(h * 0.68, 0.45, 3800, 140, 0.6, 0.28);
+          return () =>
+            repeat(4, (i) => {
+              thud(h + i * 0.141, 110 - i * 12, 0.44 - i * 0.09);
+              tone(h + i * 0.141, 0.42, 513, 482, 0.135 - i * 0.03);
+            });
+        },
+        voidBeam() {
+          charge(h * 0.8, 51, 1740);
+          tone(0, h * 0.8, 1170, 57, 0.14, "triangle", 1.13);
+          repeat(4, (i) =>
+            tone(
+              h * 0.83 + i * 0.025,
+              0.78,
+              170 + i * 7,
+              42,
+              0.068,
+              "sawtooth",
+              0.18,
+            ),
+          );
+          hiss(h * 0.83, 0.75, 4900, 170, 0.53, 0.15);
+          return () => {
+            boom(h, 0.84, 0.81, 0.83);
+            tone(h, 0.79, 230, 31, 0.34);
+          };
+        },
+      };
+      const impact = cues[duel.move]();
+      if (!duel.damage) {
+        hiss(
+          h * (duel.move === "rapid" ? 0.19 : 0.48),
+          0.44,
+          490,
+          5200,
+          0.42,
+          0.142,
+        );
+        tone(h, 0.31, 790, 1730, 0.085);
+        return;
+      }
+      impact();
+      if (!duel.v.hp) {
+        boom(h + 0.11, 1.19, 0.68, 0.78);
+        repeat(5, (i) => thud(h + 0.11 + 0.065 * i, 236 - 32 * i, 0.18));
+      }
     }
     function say(a, b) {
       const face = ctx("face"),
@@ -4523,36 +5025,46 @@
     // The animation plays from a read-only event. It never advances a turn or
     // applies damage, so cancelling a preview or skipping a volley is harmless.
     function playDuel(duel, stop, finished) {
+      let frame, release;
+      if (effects && !mute && effectVolume && !document.hidden) {
+        try {
+          const attack = voices(effects, duel.u.bad ? -1 : 1, duel.hit / 1000);
+          release = stopAttack = attack.stop;
+          weaponSound(duel, attack);
+        } catch (error) {
+          console.warn("战斗音效不可用", error);
+        }
+      }
       const start = performance.now();
-      let last = -1,
-        frame;
-      const cues = [
-        [0, duel.special ? 150 : 380],
-        [duel.hit * 0.52, duel.w.c ? 540 : 280],
-        [duel.hit, duel.damage ? 90 : 920],
-      ];
+      function cancel() {
+        cancelAnimationFrame(frame);
+        release?.();
+        if (stopAttack === release) stopAttack = undefined;
+      }
+      function finishDuel() {
+        cancel();
+        finished();
+      }
       function tick() {
         const ms = performance.now() - start;
         if (stop()) {
-          finished();
+          finishDuel();
           return;
         }
         try {
-          for (const [at, hz] of cues) if (last < at && ms >= at) beep(hz);
           const time = Math.min(duel.duration, ms);
           if (duel.preview) $("timeline").value = time;
           duel.frame(time);
         } catch (e) {
           console.error("战斗演出失败", e);
-          finished();
+          finishDuel();
           return;
         }
-        last = ms;
-        if (ms >= duel.duration) finished();
+        if (ms >= duel.duration) finishDuel();
         else frame = requestAnimationFrame(tick);
       }
       tick();
-      return () => cancelAnimationFrame(frame);
+      return cancel;
     }
     const theater = $("theater");
     let cancelPreview,
@@ -4616,12 +5128,16 @@
     $("watch").onclick = () => {
       if (!busy) {
         theater.showModal();
+        battleMusic(true);
         demo(previewIndex);
       }
     };
     $("closeShow").onclick = () => theater.close();
     theater.onclose = () => {
-      if (!theater.open) cancelPreview?.();
+      if (!theater.open) {
+        cancelPreview?.();
+        battleMusic(false);
+      }
     };
     $("sample").onclick = $("replay").onclick = () => demo(previewIndex);
     $("prevShow").onclick = () => demo(previewIndex - 1);
@@ -4666,12 +5182,17 @@
     }
     async function fight(u, v, w) {
       skip = false;
-      await strike(u, v, w);
-      let r = best(v, u);
-      const counter = v.hp && r;
-      if (counter) await strike(v, u, r, true);
-      if (!u.bad) battleReward(u, v);
-      else if (counter) battleReward(v, u);
+      battleMusic(true);
+      try {
+        await strike(u, v, w);
+        let r = best(v, u);
+        const counter = v.hp && r;
+        if (counter) await strike(v, u, r, true);
+        if (!u.bad) battleReward(u, v);
+        else if (counter) battleReward(v, u);
+      } finally {
+        battleMusic(false);
+      }
       render();
     }
     function atGoal(u) {
@@ -4883,11 +5404,51 @@
       );
     $("end").onclick = () =>
       box("结束回合", "剩余机体将待机，已移动的位置会保留。", "确定", enemy);
-    $("sound").onclick = () => {
+    const mixer = $("mixer");
+    function showVolumes() {
+      $("sound").textContent = mute ? "♪ 静音" : "♪ 声音";
+      $("muteAll").textContent = mute ? "恢复声音" : "全部静音";
+      $("muteAll").setAttribute?.("aria-pressed", String(mute));
+      $("musicVolume").value = musicVolume;
+      $("effectVolume").value = effectVolume;
+      $("musicValue").textContent = musicVolume + "%";
+      $("effectValue").textContent = effectVolume + "%";
+    }
+    function applyVolumes() {
+      unlockAudio();
+      showVolumes();
+      mix();
+      try {
+        localStorage.setItem(
+          audioKey,
+          JSON.stringify({ mute, music: musicVolume, effects: effectVolume }),
+        );
+      } catch {
+        $("audioStatus").textContent = "浏览器禁止存储，声音设置仅在本次生效。";
+      }
+    }
+    function toggleMute() {
       mute = !mute;
-      $("sound").textContent = mute ? "♪ 静音" : "♪ 音效";
-      beep();
+      if (mute) stopAttack?.();
+      applyVolumes();
+    }
+    $("sound").onclick = () => mixer.showModal();
+    $("closeMixer").onclick = () => mixer.close();
+    $("muteAll").onclick = toggleMute;
+    $("musicVolume").oninput = (e) => {
+      musicVolume = Number(e.target.value);
+      applyVolumes();
     };
+    $("effectVolume").oninput = (e) => {
+      effectVolume = Number(e.target.value);
+      applyVolumes();
+    };
+    $("effectVolume").onchange = () => beep(770);
+    $("testSound").onclick = () => {
+      if (mute) toggleMute();
+      beep(820);
+    };
+    showVolumes();
     $("map").onclick = (e) => {
       let r = $("map").getBoundingClientRect();
       pick({
@@ -4899,6 +5460,16 @@
       if (busy) skip = true;
     };
     document.onkeydown = (e) => {
+      if (
+        e.key.toLowerCase() === "m" &&
+        !e.altKey &&
+        !e.metaKey &&
+        !e.ctrlKey
+      ) {
+        if (!e.repeat) toggleMute();
+        return;
+      }
+      if (mixer.open) return;
       if (
         theater.open ||
         $("missions").open ||

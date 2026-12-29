@@ -44,17 +44,41 @@ vm.runInNewContext(
   assert.deepEqual(new Set(arsenal.map(a => a.w.n)), weapons);
   assert.equal(new Set(arsenal.map(a => shots[a.w.n][2])).size, weapons.size);
   const unmodified = JSON.stringify([units, crew, arsenal]);
+  const launches = new Set(), hits = new Set();
   for (const {u, v, w} of arsenal) {
+    const patterns = [];
     for (const amount of [0, w.p, v.hp]) {
       const duel = new Duel(ctx("sample"), u, {...v, hp: v.hp - amount}, w,
         v.hp, amount, true, true);
       assert.ok(duel.duration > duel.hit && duel.hit > 0);
+      const events = [];
+      weaponSound(duel, {
+        tone: (...args) => events.push(["tone", ...args]),
+        hiss: (...args) => events.push(["hiss", ...args]),
+        sample: (name, ...args) => events.push([name, ...args]),
+      });
+      for (const [kind, at, ...args] of events) {
+        assert.ok(["tone","hiss","servo","slice","blast"].includes(kind));
+        assert.ok(at >= 0 && at < duel.duration / 1000);
+        assert.ok(args.every(value => typeof value === "string" || Number.isFinite(value)));
+      }
+      patterns.push(events);
       for (const ms of [0, duel.hit * .21, duel.hit * .82, duel.hit,
         duel.hit + 145, duel.duration, duel.hit * .56]) duel.frame(ms);
     }
+    const [miss, hit, kill] = patterns;
+    // The shared prefix is the firing sequence. Only contacts may add damage cues.
+    const contact = hit.findIndex((e,i) => JSON.stringify(e) !== JSON.stringify(miss[i]));
+    assert.ok(contact > 0 && contact < miss.length, w.n);
+    launches.add(JSON.stringify(hit.slice(0,contact)));
+    hits.add(JSON.stringify(hit.slice(contact)));
+    assert.deepEqual(kill.slice(0,hit.length), hit);
+    assert.ok(kill.length > hit.length);
   }
+  assert.equal(launches.size, weapons.size);
+  assert.equal(hits.size, weapons.size);
   assert.equal(JSON.stringify([units, crew, arsenal]), unmodified);
-  console.log("19 种武器演出、反击、必闪和击破通过");
+  console.log("19 种武器演出与音效、反击、必闪和击破通过");
   // Replay every chapter through the serialized representation, including
   // selection, provisional moves and predictions, before committing an action.
   function cycle() {
