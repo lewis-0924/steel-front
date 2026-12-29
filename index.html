@@ -1847,332 +1847,1010 @@
         v * ((1 - u) * hash(i, j + 1) + u * hash(i + 1, j + 1))
       );
     }
-    // Blend neighboring water cells into a continuous shoreline.
+    // Paint the continuous ground first, then roads and elevated scenery.
+    // Sample both water coverage and salinity so the estuary blends into the sea.
+    const climate = [
+      {
+        soil: [112, 165, 92],
+        canopy: ["#103e39", "#116149", "#2b8650", "#79b741", "#b7d951"],
+        rock: ["#384657", "#586273", "#8d938d", "#c4bda2", "#fff7d7"],
+        accent: "#ffe580",
+      },
+      {
+        soil: [194, 152, 92],
+        canopy: ["#542e32", "#864124", "#b95926", "#ed8c2c", "#ffd656"],
+        rock: ["#573c45", "#895147", "#ba7050", "#e9995e", "#ffd991"],
+        accent: "#fff1b3",
+      },
+      {
+        soil: [57, 111, 110],
+        canopy: ["#0b2941", "#124555", "#156663", "#3a9983", "#79d6a0"],
+        rock: ["#24314c", "#344861", "#567484", "#88a4ae", "#cae6e5"],
+        accent: "#8dfbe2",
+      },
+      {
+        soil: [184, 208, 220],
+        canopy: ["#14344d", "#235267", "#568793", "#b0d2db", "#f0fcff"],
+        rock: ["#334963", "#53708b", "#84a0b9", "#c3d9e9", "#ffffff"],
+        accent: "#f3ffff",
+      },
+    ];
     function paintMap() {
       seed = 78 + level;
-      G.save();
-      const grass = [
-        [98, 149, 86],
-        [177, 145, 94],
-        [66, 119, 110],
-        [166, 194, 199],
-      ][stage.theme];
-      let pixels = G.createImageData(bg.width, bg.height);
-      function wet(i, j) {
-        let t = tile(Math.min(15, Math.max(0, i)), Math.min(9, Math.max(0, j)));
-        return +"w~=".includes(t);
-      }
-      for (let j = 0; j < bg.height; j++)
+      const world = climate[stage.theme],
+        snow = stage.theme === 3,
+        night = stage.theme === 2;
+      const pixels = G.createImageData(bg.width, bg.height);
+      const water = terrain.map((row) =>
+        [...row].map((t) => (t === "~" ? 2 : "w=".includes(t) ? 1 : 0)),
+      );
+      for (let j = 0; j < bg.height; j++) {
+        const y = j / scale,
+          b = (y - 16) / 32,
+          m = Math.floor(b),
+          f = b - m,
+          v = f * f * (3 - 2 * f);
+        const top = water[Math.max(0, m)],
+          bottom = water[Math.min(9, m + 1)];
         for (let i = 0; i < bg.width; i++) {
-          let x = i / scale,
-            y = j / scale,
+          const x = i / scale,
             a = (x - 16) / 32,
-            b = (y - 16) / 32,
             l = Math.floor(a),
-            m = Math.floor(b),
-            u = a - l,
-            v = b - m;
-          u = u * u * (3 - 2 * u);
-          v = v * v * (3 - 2 * v);
-          let n = noise(x, y, 7),
-            r = noise(x, y, 1.6),
-            q = noise(x, y, 36);
-          let depth =
-            (1 - u) * ((1 - v) * wet(l, m) + v * wet(l, m + 1)) +
-            u * ((1 - v) * wet(l + 1, m) + v * wet(l + 1, m + 1)) +
-            0.09 * (n - 0.5) +
-            0.05 * (r - 0.5);
-          let val = 38 * q + 16 * n + 12 * r + R(9) - 33,
-            rgb = [grass[0] + 1.5 * val, grass[1] + val, grass[2] + 0.48 * val];
-          if (depth > 0.37)
-            rgb =
-              depth < 0.41
-                ? [84, 116, 70]
-                : depth < 0.49
-                  ? [214, 194, 139]
-                  : depth < 0.525
-                    ? [212, 250, 230]
-                    : [26, 195 - 122 * (depth - 0.5), 188 - 42 * (depth - 0.5)];
-          let idx = (j * bg.width + i) * 4;
-          for (let t = 0; t < 3; t++)
-            pixels.data[idx + t] = rgb[t] + (depth > 0.37 ? val * 0.5 : 0);
+            s = a - l,
+            u = s * s * (3 - 2 * s),
+            left = Math.max(0, l),
+            right = Math.min(15, l + 1),
+            nw = top[left],
+            ne = top[right],
+            sw = bottom[left],
+            se = bottom[right];
+          const n = noise(x, y, 6),
+            r = noise(x, y, 1.45),
+            q = noise(x, y, 28);
+          let val = 39 * q + 18 * n + 13 * r + R(10) - 39;
+          let red = world.soil[0] + val * 1.23,
+            green = world.soil[1] + val,
+            blue = world.soil[2] + val * 0.65;
+          if (nw || ne || sw || se) {
+            const blend = (test) =>
+              (1 - v) * ((1 - u) * (nw >= test) + u * (ne >= test)) +
+              v * ((1 - u) * (sw >= test) + u * (se >= test));
+            const depth = blend(1) + 0.12 * (n - 0.5) + 0.055 * (r - 0.5),
+              sea = blend(2);
+            if (depth > 0.34) {
+              if (depth < 0.38)
+                [red, green, blue] = snow
+                  ? [120, 155, 173]
+                  : night
+                    ? [51, 94, 86]
+                    : [126, 131, 78];
+              else if (depth < 0.46)
+                [red, green, blue] = snow
+                  ? [207, 233, 244]
+                  : night
+                    ? [93, 147, 140]
+                    : [229, 201, 134];
+              else if (depth < 0.5) [red, green, blue] = [211, 255, 249];
+              else {
+                const d = Math.min(1, (depth - 0.5) * 2);
+                red = 42 - 26 * d - 9 * sea;
+                green = 211 - 62 * d - 63 * sea;
+                blue = 193 - 29 * d + 2 * sea;
+                if (depth < 0.6 && r > 0.54) val += 45;
+                if (night) {
+                  red -= 8;
+                  green -= 40;
+                  blue -= 12;
+                }
+                if (snow) {
+                  red += 27;
+                  blue += 29;
+                }
+              }
+              red += val * 0.58;
+              green += val * 0.67;
+              blue += val * 0.6;
+            }
+          }
+          const idx = (j * bg.width + i) * 4;
+          pixels.data[idx] = red;
+          pixels.data[idx + 1] = green;
+          pixels.data[idx + 2] = blue;
           pixels.data[idx + 3] = 255;
         }
+      }
       G.putImageData(pixels, 0, 0);
-      let poly = (...a) => shape(G, ...a),
+      G.save();
+      G.lineJoin = "round";
+      G.lineCap = "round";
+      const poly = (...args) => shape(G, ...args),
+        line = (k, w, ...pts) => poly(null, pts, k, w),
         rect = (k, ...p) => {
           G.fillStyle = k;
           G.fillRect(...p);
-        };
-      each((x, y, t) => {
-        G.save();
-        G.translate(x * 32, y * 32);
-        if (!land(x, y)) {
-          for (let i = 0; i < 28; i++)
-            oval(G, "#dcffff55", 6 + R(21), 5 + R(23), 0.3 + R(26) / 10, 0.16);
-        } else if (t === "f" || t === "m" || t === ".") {
-          for (let i = 0; i < 34; i++) {
-            let a = R(30),
-              d = R(30);
-            poly(i % 2 ? "#30593644" : "#edeb9366", [
+        },
+        dot = (k, ...p) => oval(G, k, ...p);
+      function layer(draw) {
+        each((x, y, t) => {
+          G.save();
+          G.translate(x * 32, y * 32);
+          draw(x, y, t);
+          G.restore();
+        });
+      }
+      function meadow(t) {
+        for (let i = 0; i < 20; i++) {
+          const a = R(31),
+            b = 2 + R(30),
+            k = R(2) ? "#173a403d" : "#fff7b05c";
+          if (snow) line(k, 0.38, a, b, a + 1 + R(3), b - 0.6);
+          else
+            poly(k, [
               a,
-              d,
+              b,
+              a - 0.7,
+              b - 1.6,
+              a + 0.35,
+              b - 0.5,
+              a + 1.25,
+              b - 2,
               a + 1,
-              d - 1.5,
-              a + 0.7,
-              d,
-              a + 2,
-              d - 0.5,
-              a + 1,
-              d + 0.4,
+              b,
             ]);
+        }
+        if (t !== ".") return;
+        // Sparse scree, flowers and shrubs. Leave the center clear for units.
+        for (let i = 0, count = 1 + R(3); i < count; i++) {
+          const a = 4 + R(24),
+            b = 3 + R(26),
+            stones = R(4) === 0;
+          for (let j = 0; j < 4; j++) {
+            const x = a + R(6) - 3,
+              y = b + R(4) - 2,
+              r = 0.3 + R(8) * 0.1;
+            dot("#24353140", x + 0.5, y + 0.4, r * 1.4, r * 0.61);
+            dot(
+              stones ? world.rock[2] : world.canopy[2] + "96",
+              x,
+              y,
+              r,
+              r * 0.68,
+            );
+            dot(
+              stones ? world.rock[4] : world.accent,
+              x - 0.24,
+              y - 0.36,
+              r * 0.64,
+              r * 0.33,
+            );
           }
         }
-        G.restore();
-      });
-      // Highways and bridge piers
-      for (let [w, k] of [
-        [10, "#28373466"],
-        [8, "#c0bc98"],
-        [6.6, "#646d71"],
-        [0.45, "#ffe7a0"],
+      }
+      function ripples(x, y, sea) {
+        if (!sea && tile(x, y + 1) === "w" && tile(x - 1, y) !== "w") {
+          G.translate(32, 0);
+          G.rotate(Math.PI / 2);
+        }
+        for (let i = 0; i < 14; i++) {
+          const a = 5 + R(22),
+            b = 5 + R(23),
+            w = 1 + R(32) * 0.1;
+          line("#b7fbff58", 0.23, a - w, b, a, b - 0.45, a + w, b);
+        }
+        if (sea) {
+          for (let i = 0; i < 3; i++) {
+            const a = 6 + R(16),
+              b = 5 + i * 9 + R(5);
+            poly("#06447b88", [
+              a - 4,
+              b + 1,
+              a,
+              b - 1.1,
+              a + 4,
+              b + 0.3,
+              a + 7,
+              b - 0.6,
+              a + 4,
+              b + 1.8,
+              a,
+              b + 0.6,
+            ]);
+            line(
+              "#8de0f8ac",
+              0.55,
+              a - 4,
+              b + 0.7,
+              a,
+              b - 1.2,
+              a + 4,
+              b,
+              a + 6,
+              b - 0.6,
+            );
+          }
+        } else {
+          for (let i = 0; i < 4; i++) {
+            const a = R(11) + 5,
+              b = 6 + R(21);
+            line("#acfff293", 0.4, a, b, a + 6, b - 1, a + 10, b - 0.8);
+          }
+        }
+      }
+      layer((x, y, t) => (land(x, y) ? meadow(t) : ripples(x, y, t === "~")));
+      // All connected segments share a continuous shoulder, edge stripe and median.
+      const paved = (x, y) => "rch=".includes(tile(x, y));
+      for (const [w, k] of [
+        [12, "#20251f4f"],
+        [10.6, "#414854"],
+        [9.6, "#c0bcaa"],
+        [8.2, "#495564"],
+        [6.9, "#69727b"],
+        [0.46, "#ffe1a1"],
       ]) {
-        G.lineCap = "square";
-        G.setLineDash(w < 1 ? [2, 2] : []);
+        G.setLineDash(w < 1 ? [2.3, 1.7] : []);
         each((x, y, t) => {
-          if ("rch=".includes(t))
-            for (let [dx, dy] of dirs)
-              if ("rch=".includes(tile(x + dx, y + dy)))
-                poly(
-                  null,
-                  [
-                    32 * x + 16,
-                    32 * y + 16,
-                    32 * x + 16 + dx * 16,
-                    32 * y + 16 + dy * 16,
-                  ],
-                  k,
-                  w,
-                );
+          if (!paved(x, y)) return;
+          const a = 32 * x + 16,
+            b = 32 * y + 16;
+          for (const [dx, dy] of dirs)
+            if (paved(x + dx, y + dy))
+              line(k, w, a, b, a + dx * 16, b + dy * 16);
         });
       }
       G.setLineDash([]);
-      each((x, y, t) => {
-        G.save();
-        G.translate(x * 32, y * 32);
-        if (t === "=") {
-          if (tile(x, y - 1) === "r") {
-            G.translate(32, 0);
-            G.rotate(Math.PI / 2);
-          }
-          for (let a of [9, 21]) {
-            rect("#283240", 0, a, 32, 2.6);
-            rect("#cddae1", 0, a, 32, 0.9);
-            for (let j = 0; j < 32; j += 4) rect("#ffae32", j, a, 2, 1.5);
+      function bridge(x, y) {
+        if (paved(x, y - 1) && paved(x, y + 1)) {
+          G.translate(32, 0);
+          G.rotate(Math.PI / 2);
+        }
+        rect("#08233265", 1, 10, 32, 17);
+        rect("#505c69", 0, 10, 32, 12);
+        for (let i = 0; i < 32; i += 4) {
+          rect("#697b88", i, 11, 3.7, 10);
+          rect("#ffda83", i, 15.8, 2.3, 0.55);
+        }
+        for (const a of [8, 21]) {
+          rect("#213950", 0, a, 32, 3.5);
+          for (let i = 0; i < 32; i += 4)
+            line("#f78c42", 1, i, a + 2.6, i + 2, a + 0.35, i + 4, a + 2.6);
+          rect("#ffcf88", 0, a, 32, 0.6);
+          for (const i of [1, 27]) {
+            rect("#21344a", i, a - 1.5, 4, 6);
+            rect("#899fa9", i + 0.5, a - 1.4, 3, 4.6);
+            rect("#edf4e6", i + 0.5, a - 1.4, 3, 2);
+            rect("#ff783a", i + 1, a - 1, 2, 0.95);
           }
         }
-        if (t === "f") {
-          for (let i = 0; i < 14; i++) {
-            let x = 3 + (i % 4) * 8 + R(4),
-              y = 6 + Math.floor(i / 4) * 7 + R(4);
-            oval(G, "#12362977", x + 1, y, 6, 3);
-            for (let z = 0; z < 3; z++) {
-              let h = y - z * 2.7,
-                w = 5 - z;
-              poly(["#103d33", "#15513b", "#196144"][z], [
-                x - w,
-                h,
-                x,
-                h - 6,
-                x + w,
-                h,
-                x,
-                h + 1,
-              ]);
-              poly(["#297441", "#45954a", "#7abd55"][z], [
-                x - w,
-                h,
-                x,
-                h - 6,
-                x - 0.6,
-                h - 1,
-              ]);
+      }
+      function forest() {
+        const [deep, shade, mid, lit, light] = world.canopy;
+        dot(deep + "90", 16, 19, 15.7, 12);
+        for (let row = 0; row < 3; row++)
+          for (let col = 0; col < 3; col++) {
+            const x = 4 + col * 10 + R(4),
+              y = 11 + row * 9 + R(3);
+            dot("#09192b70", x + 1.5, y, 6, 2.8);
+            rect("#46382b", x - 0.7, y - 4, 1.6, 5);
+            if (snow || R(3) === 0) {
+              for (let z = 0; z < 3; z++) {
+                const w = 5.7 - z,
+                  b = y - 1.6 - z * 2.7;
+                poly(deep, [x - w, b, x, b - 6.5, x + w, b, x, b + 1.7]);
+                poly(mid, [
+                  x - w,
+                  b - 0.45,
+                  x,
+                  b - 6.5,
+                  x + w,
+                  b - 0.45,
+                  x,
+                  b + 0.1,
+                ]);
+                poly(lit, [
+                  x - w,
+                  b - 0.45,
+                  x,
+                  b - 6.5,
+                  x - 0.6,
+                  b - 1.1,
+                  x - 2,
+                  b - 1.7,
+                ]);
+                if (snow || z === 2)
+                  poly(light, [
+                    x - w * 0.7,
+                    b - 2,
+                    x,
+                    b - 6.5,
+                    x + w * 0.58,
+                    b - 2.8,
+                    x,
+                    b - 3.6,
+                    x - 1,
+                    b - 2,
+                  ]);
+              }
+            } else {
+              const r = 4.8 + R(12) / 10;
+              dot(deep, x, y - 4, r + 0.6, r);
+              dot(shade, x, y - 5, r + 0.4, r * 0.92);
+              for (const [dx, dy] of [
+                [2, 0],
+                [-2.3, 0],
+                [0, -2.6],
+                [-0.2, 1.6],
+              ]) {
+                const a = x + dx,
+                  b = y - 5.5 + dy;
+                dot(mid, a, b, r * 0.58, r * 0.54);
+                dot(lit, a - 0.6, b - 1, r * 0.5, r * 0.33);
+                dot(light, a - 1.25, b - 1.7, 1.4, 0.6);
+              }
+              for (let j = 0; j < 8; j++)
+                dot(
+                  R(2) ? deep + "62" : light + "ab",
+                  x - 4 + R(8),
+                  y - 9 + R(8),
+                  0.55,
+                  0.34,
+                );
             }
           }
-        }
-        if (t === "m") {
-          for (let [x, y, h] of [
-            [19, 20, 21],
-            [10, 28, 21],
-            [24, 31, 13],
-          ]) {
-            let w = h * 0.72;
-            poly("#35434b", [x - w, y, x, y - h, x + w, y - 2, x + 3, y + 1]);
-            poly("#9b9987", [
-              x - w,
-              y,
-              x,
-              y - h,
-              x - 2,
-              y - 8,
-              x + 1,
-              y - 5,
-              x - 7,
-              y - 2,
-            ]);
-            poly("#657074", [
-              x,
-              y - h,
-              x + w,
-              y - 2,
-              x + 6,
-              y - 5,
-              x + 3,
-              y - 4,
-            ]);
-            poly("#f5f0da", [
-              x - h * 0.36,
-              y - h * 0.5,
-              x,
-              y - h,
-              x + h * 0.29,
-              y - h * 0.6,
-              x + 1,
-              y - h * 0.72,
-              x - 2,
-              y - h * 0.52,
-              x - 2,
-              y - h * 0.68,
-            ]);
-          }
-        }
-        if (t === "c" || t === "h") {
-          rect("#3a4d57", 1, 2, 30, 29);
-          rect("#899894", 1, 1, 29, 28);
-          for (let i = 0; i < 9; i++) {
-            let a = 3 + (i % 3) * 9,
-              d = 8 + Math.floor(i / 3) * 9,
-              h = 3 + R(6);
-            rect("#2c364684", a + 2, d - 1, 7, 5);
-            rect("#405469", a, d - h, 7, h + 2);
-            rect("#a5bbc0", a, d - h, 4, h + 2);
-            for (let j = 0; j < h - 2; j += 2)
-              rect("#365472", a, d - j, 4, 0.85);
-            rect("#f2ecda", a, d - h, 7, 3);
-            rect("#8fa2ae", a + 1, d - h + 0.5, 3, 1.6);
-          }
-          if (t === "h") {
-            rect("#0c315a", 1, 1, 30, 30);
-            rect("#1475be", 2, 2, 28, 28);
-            G.strokeStyle = "#9dfbff";
-            G.lineWidth = 1;
-            G.beginPath();
-            G.arc(16, 16, 12, 0, 7);
-            G.stroke();
-            G.font = "900 18px sans-serif";
-            G.fillStyle = "white";
-            G.fillText("H", 9, 22);
-          }
+      }
+      function peak(x, y, size) {
+        const [deep, dark, mid, lit, cap] = world.rock;
+        G.save();
+        G.translate(x, y);
+        G.scale(size, size);
+        dot("#1324336e", 1.4, -2, 12.4, 3.6);
+        poly(
+          deep,
+          [
+            -12, -1, -8, -9, -6, -10, -2, -16, 0, -20, 4, -15, 5, -12, 9, -8,
+            12, -2, 6, 1, 0, 0, -6, 1,
+          ],
+          deep,
+          0.42,
+        );
+        poly(
+          mid,
+          [
+            -12, -1, -8, -9, -6, -10, 0, -20, -1, -11, 1, -7, -3, -5, -4, -2,
+            -9, 0,
+          ],
+        );
+        poly(
+          lit,
+          [-12, -1, -8, -9, -6, -10, 0, -20, -2, -11, -5, -8, -5, -6, -8, -5],
+        );
+        poly(
+          dark,
+          [
+            0, -20, 4, -15, 5, -12, 9, -8, 12, -2, 7, -4, 4, -10, 2, -11, 2, -7,
+            0, -10,
+          ],
+        );
+        poly(dark, [-6, 1, -2, -4, 1, -7, 3, -3, 6, -1, -1, -2, -2, 0]);
+        poly(mid, [3, -12, 5, -10, 7, -5, 4, -8]);
+        poly(lit, [-8, 0, -3, -6, -4, -3, -6, -1]);
+        const low = snow ? 4 : 0;
+        poly(cap, [
+          -6,
+          -10 + low,
+          -3,
+          -15,
+          0,
+          -20,
+          4,
+          -15,
+          5,
+          -11 + low,
+          2,
+          -14 + low,
+          1,
+          -12 + low,
+          -1,
+          -15 + low,
+          -3,
+          -11 + low,
+          -3.4,
+          -12 + low,
+        ]);
+        poly(lit, [
+          0,
+          -20,
+          4,
+          -15,
+          5,
+          -11 + low,
+          2,
+          -14 + low,
+          1,
+          -12 + low,
+          1,
+          -16,
+        ]);
+        for (let i = 0; i < 5; i++) {
+          const a = R(20) - 10,
+            b = -R(3);
+          poly(R(2) ? mid : lit, [a - 1, b, a, b - 1.4, a + 1, b]);
         }
         G.restore();
+      }
+      function tower(x, y, w, h) {
+        const roof = y - h;
+        poly("#15243977", [
+          x,
+          y,
+          x + w + 3,
+          y,
+          x + w + 7,
+          y - 3,
+          x + w + 2,
+          y - h,
+        ]);
+        rect("#263c50", x, roof, w, h);
+        rect(night ? "#517287" : "#a7c4cc", x, roof, w * 0.62, h);
+        rect("#537287", x + w * 0.62, roof, w * 0.35, h);
+        for (let j = y - 1.8; j > roof + 2.8; j -= 1.85) {
+          rect("#2c5369", x + 0.6, j, w * 0.5, 1);
+          if (R(3) === 0 || night) rect("#ffdf87", x + 0.6 + R(2), j, 1.5, 0.9);
+          rect(
+            night && R(2) ? "#8af7ff" : "#203c5e",
+            x + w * 0.7,
+            j,
+            w * 0.23,
+            0.8,
+          );
+        }
+        rect("#e1ebec", x, roof, w, 3);
+        rect("#78929f", x + 0.65, roof + 0.45, w - 1.3, 1.9);
+        rect("#c7d7db", x + 1, roof + 0.55, w * 0.34, 1.35);
+        if (h > 10) {
+          line("#313f4d", 0.48, x + w - 2, roof + 1.4, x + w - 2, roof - 2.2);
+          dot("#ff5e39", x + w - 2, roof - 2.2, 0.63, 0.65);
+        }
+      }
+      function city() {
+        rect("#304254", 1, 1, 30, 30);
+        rect("#798993", 1.6, 1.6, 28.8, 28.6);
+        for (const i of [2, 18]) {
+          rect("#39485a", 0, i + 12, 32, 3.5);
+          rect("#34465a", i + 12, 0, 3.5, 32);
+          rect("#d6cfab", i, 15.6, 10, 0.33);
+          rect("#d6cfab", 15.6, i, 0.33, 10);
+        }
+        tower(3, 13, 9, 7 + R(4));
+        tower(19, 13, 8, 8 + R(3));
+        tower(6, 25, 7, 11 + R(7));
+        tower(18, 26, 6, 12 + R(6));
+        tower(2, 29, 7, 6 + R(3));
+        tower(23, 29, 7, 6 + R(4));
+        for (const i of [3, 12, 20, 28]) dot("#97fdff", i, 30, 0.74, 0.4);
+      }
+      function headquarters() {
+        const hull = [1, 6, 6, 1, 26, 1, 31, 6, 31, 26, 26, 31, 6, 31, 1, 26];
+        poly("#132b48", hull, "#082135", 1);
+        poly(
+          gradient(G, 2, 26, "#3ad6fa", "#0873c0", "#095193"),
+          [2, 7, 7, 2, 25, 2, 30, 7, 30, 25, 25, 30, 7, 30, 2, 25],
+          "#9bffff",
+          0.56,
+        );
+        for (let i = 0; i < 4; i++) {
+          G.translate(16, 16);
+          G.rotate(Math.PI / 2);
+          G.translate(-16, -16);
+          poly(
+            "#1f435f",
+            [1, 7, 7, 1, 10, 1, 10, 4, 4, 10, 1, 10],
+            "#abc5d8",
+            0.55,
+          );
+          line("#64ffff", 1.4, 3, 7, 7, 3);
+          for (let j = 0; j < 4; j++)
+            line("#ffcb5e", 0.84, 12 + j * 2, 3.8, 13 + j * 2, 2);
+        }
+        dot("#082c67", 16, 16, 11, 11);
+        G.beginPath();
+        G.arc(16, 16, 10.6, 0, Math.PI * 2);
+        G.strokeStyle = "#60faff";
+        G.lineWidth = 0.95;
+        G.stroke();
+        for (const a of [10.9, 17.8]) rect("#fff", a, 9.5, 3.3, 13);
+        rect("#fff", 13, 14.3, 6, 3.3);
+      }
+      layer((x, y, t) => {
+        switch (t) {
+          case "f":
+            forest();
+            break;
+          case "m":
+            peak(18 + R(4), 18, 0.86 + R(18) / 100);
+            peak(9 + R(4), 27, 0.8 + R(22) / 100);
+            peak(23 + R(3), 29, 0.59 + R(15) / 100);
+            break;
+          case "=":
+            bridge(x, y);
+            break;
+          case "c":
+            city();
+            break;
+          case "h":
+            headquarters();
+            break;
+          case "r":
+            for (const [dx, dy] of dirs)
+              if (!paved(x + dx, y + dy)) {
+                const a = 16 + dx * 6.5,
+                  b = 16 + dy * 6.5;
+                rect("#293945", a - 0.9, b - 0.5, 1.8, 1.8);
+                rect("#ffdc82", a - 0.9, b - 0.8, 1.8, 0.85);
+              }
+            break;
+        }
       });
+      G.lineCap = "butt";
+      for (let x = 0; x < 512; x += 32) line("#10233770", 0.62, x, 0, x, 320);
+      for (let y = 0; y < 320; y += 32) line("#10233770", 0.62, 0, y, 512, y);
       each((x, y) => {
-        G.strokeStyle = "#10293645";
-        G.lineWidth = 0.55;
-        G.strokeRect(x * 32, y * 32, 32, 32);
-        G.strokeStyle = "#ffffff22";
-        G.lineWidth = 0.4;
-        G.strokeRect(x * 32 + 0.45, y * 32 + 0.45, 31.1, 31.1);
+        rect("#d9f8ff70", x * 32 - 0.52, y * 32 - 0.52, 1.04, 1.04);
       });
       G.restore();
     }
+    // Local axes match the duel rig: forward is +X and the hip pivot is (4,3).
+    // Mirror paired parts, not the silhouette. The pilot's right arm swings
+    // independently of the rear arm, and weapon mounts stay on the chassis.
     const paint = [
-      ["#ffffff", "#c4d9f5", "#3374df", "#ffb721"],
-      ["#d3ffff", "#35ecf5", "#1472a8", "#ffef53"],
-      ["#fff3ae", "#ffb025", "#ad4818", "#66faff"],
-      ["#ffad93", "#fa373a", "#8f112c", "#fff05d"],
-      ["#ffd4fd", "#b26afe", "#512692", "#ff4156"],
-      ["#ffb4db", "#da326c", "#70264b", "#ffdc60"],
-      ["#dad8d4", "#5d626b", "#242133", "#ff5035"],
-      ["#fffad4", "#ffb33a", "#7c223f", "#ff3232"],
+      ["#fcffff", "#b4cff1", "#2665c6", "#ffbd36"],
+      ["#caffff", "#18dfe8", "#0864a7", "#ffde42"],
+      ["#fff0a6", "#ffad21", "#b84812", "#55ffff"],
+      ["#ffb896", "#ff383f", "#8e1234", "#ffdf39"],
+      ["#f7d1ff", "#ad66ff", "#5021a0", "#ff447e"],
+      ["#ffbdd8", "#dd3767", "#811449", "#acf755"],
+      ["#e3f2f2", "#768699", "#384357", "#ff5836"],
+      ["#fff6bb", "#ffb932", "#b0411b", "#ff294f"],
     ];
     function robot(c, u, x, y, flip = false, action = null) {
+      const id = u.i,
+        [hi, mid, lo, accent] = paint[id],
+        edge = "#081229",
+        steel = "#394963",
+        joint = "#17253d",
+        frost = "#ecffff";
       c.save();
       c.translate(x + 16, y + 15);
       c.scale(flip ? -1 : 1, 1);
       c.lineJoin = "round";
-      let [hi, mid, lo, glow] = paint[u.i],
-        edge = "#091123",
-        metal = "#42536b",
-        plate = gradient(c, -9, 19, hi, mid, lo),
-        p = (k, a, w = 0.8) => shape(c, k, a, w ? edge : null, w),
-        e = (...a) => oval(c, ...a);
-      if (!action) e("#0a132780", 1, 11, 14, 3.1);
-      for (let s of [-1, 1]) {
-        c.save();
-        c.scale(s, 1);
-        if (u.i === 1 || u.i === 4 || u.i === 7) {
-          p(plate, [4, 0, 15, -14, 13, -3, 8, 5]);
-          p(lo, [6, 2, 16, -5, 14, 2, 8, 6]);
-          p(hi, [7, -3, 14, -12, 11, -5], 0);
-        }
-        if ([2, 5, 7].includes(u.i)) {
-          p(metal, [7, 1, 8, -14, 13, -14, 13, 2]);
-          p(edge, [8, -13, 13, -13, 13, -10, 8, -10]);
-          p(glow, [9, -12, 12, -12, 12, -11, 9, -11], 0);
-        }
-        c.save();
-        if (action) {
-          c.translate(4, 3);
-          c.rotate(-s * (action.stride || 0) * 0.51);
-          c.translate(-4, -3);
-        }
-        p(edge, [0, 1, 7, 2, 8, 10, 2, 10]);
-        p(plate, [3, 4, 8, 4, 10, 10, 5, 11, 2, 9]);
-        p(lo, [2, 9, 9, 8, 12, 11, 11, 12, 2, 12]);
-        p(hi, [3, 5, 8, 4, 6, 7, 3, 7], 0);
-        c.restore();
-        c.save();
-        if (action) {
-          c.translate(8, -3);
-          c.rotate((action.arm || 0) * (s === 1 ? -0.96 : 0.42));
-          c.translate(-8, 3);
-        }
-        p(metal, [5, -4, 12, -3, 13, 5, 9, 8, 6, 5]);
-        p(plate, [6, -6, 11, -7, 15, -3, 15, 0, 9, 1, 6, -2]);
-        p(hi, [7, -5, 11, -6.4, 14, -3.6, 10, -4], 0);
-        p(lo, [8, 0, 13, -1, 15, 4, 11, 6, 8, 4]);
-        p(mid, [9, 1, 13, 0, 13, 2, 9, 3], 0);
-        c.restore();
-        p(plate, [0, -3, 8, -3, 7, 2, 4, 5, 0, 5]);
-        p(lo, [0, 1, 6, -1, 5, 3, 0, 4]);
-        c.restore();
+      c.lineCap = "round";
+      const grad = (y, h, ...colors) => gradient(c, y, h, ...colors),
+        shell = grad(-12, 11, hi, mid, lo),
+        armor = grad(-5, 11, hi, mid, lo),
+        metal = grad(-7, 14, "#96a9bc", "#37465f", "#152038"),
+        lens = grad(-9, 6, frost, "#4cfeff", "#0099ee"),
+        p = (k, a, w = 0.66) => shape(c, k, a, w ? edge : null, w),
+        f = (k, ...a) => p(k, a, 0),
+        l = (k, w, ...a) => shape(c, null, a, k, w),
+        o = (...a) => oval(c, ...a);
+      function optic(a, b, r, k = accent) {
+        o(edge, a, b, r + 0.58, r + 0.58);
+        o(k, a, b, r, r);
+        o("#fff", a - r * 0.24, b - r * 0.29, r * 0.42, r * 0.38);
       }
-      p(edge, [-4, 0, 4, 0, 0, 5]);
-      p(glow, [-2.5, 0.7, 2.5, 0.7, 0, 3.4], 0);
-      p(plate, [-8, -6, -6, -11, -2, -13, 4, -13, 8, -9, 8, -4, 5, -1, -4, -1]);
-      p(lo, [-8, -7, -6, -9, -4, -6, -4, -1, -8, -3]);
-      p(edge, [-5, -7, 8, -8, 7, -4, 2, -2, -4, -4]);
-      let eye = u.bad ? glow : "#30ffff";
-      c.shadowColor = eye;
-      c.shadowBlur = 5;
-      p(eye, [-4, -6.4, 7.5, -7, 6, -5, 1, -4.7], 0);
-      c.shadowBlur = 0;
-      if (!u.bad) {
-        p(hi, [-1, -4, 2, -5.5, 5, -4, 4, -1, 1, -0.5]);
-        p("#e52f35", [1, -2, 4, -2, 3, 0, 1, 0], 0.3);
+      function pair(draw) {
+        for (const s of [-1, 1]) {
+          c.save();
+          c.scale(s, 1);
+          draw(s);
+          c.restore();
+        }
       }
-      if (u.i === 0 || u.i === 4 || u.i === 7) {
-        p(glow, [-11, -14, 1, -10, 10, -15, 6, -9, 1, -7, -6, -9]);
-        p(hi, [0, -14, 3, -14, 2, -9, 0, -9]);
+      function pivot(x, y, a) {
+        c.translate(x, y);
+        c.rotate(a);
+        c.translate(-x, -y);
       }
-      if ([3, 6].includes(u.i)) {
-        p(mid, [-10, -12, -1, -9, 9, -11, 7, -8, -5, -7]);
-        e(edge, 2, -6, 2.6, 2.6);
-        e(glow, 2, -6, 1.65, 1.65);
+      function arms(draw) {
+        pair((s) => {
+          pivot(8, -3, (action?.arm || 0) * (s === 1 ? -0.96 : 0.42));
+          draw(s);
+        });
       }
-      if (u.i === 6) p(metal, [6, -3, 14, -2, 14, 5, 10, 9, 6, 6]);
-      if (u.i === 1) p(hi, [-8, -14, 4, -12, 1, -8]);
+      function boots(width, height, blade = false) {
+        pair((s) => {
+          pivot(4, 3, -s * (action?.stride || 0) * 0.54);
+          c.scale(width, height);
+          p(joint, [1, 2, 6, 1, 8, 6, 8, 10, 2, 11]);
+          p(armor, [2, 5, 7, 3, 9, 7, 8, 10, 4, 11, 2, 9]);
+          p(lo, [2, 9, 8, 8, blade ? 12 : 10, 11, 10, 12, 2, 12]);
+          f(mid, 3, 9.3, 8, 8.4, 9, 10, 3, 11);
+          p(hi, [2.3, 5, 6.3, 4, 6, 6.7, 3, 7.6], 0.36);
+          l(edge, 0.44, 3, 8.7, 7, 7.5);
+        });
+      }
+      function fist(x, y) {
+        p(steel, [
+          x - 2,
+          y - 2,
+          x + 1,
+          y - 2,
+          x + 2,
+          y - 1,
+          x + 2,
+          y + 1,
+          x + 0.6,
+          y + 2,
+          x - 2,
+          y + 1,
+        ]);
+        l("#96adc6", 0.48, x - 1.6, y - 1.3, x + 0.6, y - 1.3);
+        l(edge, 0.48, x, y - 0.6, x, y + 1);
+      }
+      function vent(x, y, w, count = 3) {
+        for (let j = 0; j < count; j++)
+          l(edge, 0.55, x, y + j * 0.9, x + w, y + j * 0.9 - 0.55);
+      }
+      if (!action) {
+        o("#06112e60", 0.5, 11.4, 13.4, 2.45);
+        o("#08143183", 0, 11.2, 9.4, 1.42);
+      }
+      switch (id) {
+        case 0: // 苍隼 · split vanes, beak mask and a port-side shield
+          pair(() => {
+            p(lo, [5, -1, 7, -8, 14, -12, 10, 1]);
+            f(mid, 8, -6, 13, -11, 10, -4);
+          });
+          boots(1, 1);
+          p(steel, [-6, -2, 6, -2, 5, 5, 0, 7, -5, 5]);
+          pair(() => {
+            p(lo, [0, -3, 8, -4, 6, 2, 2, 4, 0, 3]);
+            p(hi, [1, 4, 6, 2, 8, 5, 3, 7], 0.51);
+            f(mid, 3, 6, 6, 3.4, 7, 5);
+            p(accent, [2, 0, 6, -1, 5, 1, 2, 2], 0.35);
+          });
+          p("#ec3a3c", [-1, 1, 2, 1, 2, 4, 0, 5, -1, 4]);
+          arms((s) => {
+            fist(10, 6);
+            p(armor, [7, -2, 12, -3, 14, 3, 10, 6, 7, 5]);
+            p(armor, [5, -6, 11, -7.4, 15, -3, 14, -0.6, 9, -1, 6, 0]);
+            f(hi, 7, -5, 11, -6.8, 14, -3.7, 10, -4.4);
+            f(lo, 9, -2.4, 14.5, -3, 13.6, -1.1, 10, -1.5);
+            l(hi, 0.6, 8, 0, 9, 4, 11, 3);
+            l(lo, 0.43, 10, 2, 12, 1, 13, 1);
+            l(lo, 0.42, 10.3, 3, 12.3, 2);
+            if (s < 0) {
+              p(lo, [8, 0, 13, -2, 15, 0, 14, 6, 10, 9, 8, 5]);
+              p(hi, [9, 0, 13, -1.3, 11.5, 5, 10.2, 7, 9, 5], 0.32);
+              f(accent, 9.5, 1, 13.6, 0, 12.4, 2, 10, 3);
+            }
+          });
+          p(
+            shell,
+            [-8, -5, -7, -10, -3, -12.8, 4, -12.8, 8, -9, 8, -4, 5, -1, -4, -1],
+          );
+          p(edge, [-5, -8, 1, -6.7, 8, -8, 7, -4, 3, -2, -3, -4]);
+          f(lens, -4.9, -7.3, 0.9, -6, -0.1, -4.65, -3.7, -5.3);
+          f(lens, 2.2, -6, 7.45, -7.45, 6.25, -5.25, 3.5, -4.7);
+          p(hi, [-2, -4.9, 1.6, -5.7, 5, -4.4, 4, -1.2, 1.6, 0, -1, -1.3]);
+          p("#f23944", [0, -2.1, 2, -3, 3.5, -1.8, 2.8, 0, 1.2, 0.3], 0.42);
+          p(hi, [-8, -8, -5, -6, -3, -1, -6, -1.6, -8, -4]);
+          vent(-7, -5.3, 1.7);
+          p(
+            accent,
+            [-12, -13.9, 1, -10.2, 11, -14.3, 6, -8.9, 1, -7.4, -6, -9.4],
+          );
+          f("#fff494", -10, -13, 1, -10, 9, -13, 1, -8.8);
+          p(hi, [-1.7, -14, 2, -14.5, 3, -10, 1, -8, -1, -10]);
+          f(lo, -0.8, -13.2, 1.1, -13.4, 1.6, -10.8, 0, -10.6);
+          break;
+        case 1: // 流星 · delta wings and paired missile bays
+          pair(() => {
+            p(shell, [3, 0, 8, -8, 15, -14, 14, -4, 11, 1, 15, 6, 7, 4]);
+            f(hi, 7, -5, 14, -12, 12, -7);
+            f(lo, 10, -3, 14, -9, 13, -4, 11, -1);
+            p(metal, [7, -7, 10, -8, 11, -2, 7, 6, 5, 5]);
+            f("#58fcff", 7, 4, 9, 2, 6.5, 10);
+          });
+          boots(0.83, 1, true);
+          p(lo, [-6, -4, 6, -4, 5, 3, 0, 7, -5, 3]);
+          pair(() => {
+            p(armor, [0, 1, 6, -2, 5, 1, 0, 5]);
+            f(hi, 2, 1, 5.5, -1, 3, 1.6);
+          });
+          p(accent, [-1, 1, 1, 0, 2, 1, 0, 4]);
+          arms(() => {
+            fist(8, 5.4);
+            p(armor, [6, -1, 10, -2, 12, 3, 8, 5, 6, 3]);
+            p(lo, [6, -6, 11, -6, 13, -3, 11, 0, 6, -1]);
+            p(steel, [7, -5.4, 10.8, -5.5, 12, -3, 10.6, -1.1, 7, -1.8], 0.37);
+            for (const [a, b] of [
+              [8.3, -4],
+              [10.25, -4.15],
+              [9.4, -2.6],
+            ])
+              optic(a, b, 0.59);
+            l(lo, 0.48, 7.3, 0.3, 9.6, 1.3, 9.7, 3.6);
+            p(hi, [9, 3, 14, 0, 10, 6], 0.44);
+          });
+          p(
+            shell,
+            [-9, -8, -5, -12, 3, -12, 7, -9, 8, -5, 4, -1, -2, -1, -6, -3],
+          );
+          p(joint, [-6, -9, 1, -10, 6, -8, 8, -5, 3, -2, -2, -3]);
+          p(
+            grad(-9, 6, "#f2ffff", "#68edff", "#04569b"),
+            [-4, -8, 0, -9, 5, -7.9, 7, -5, 3, -3, -1, -4],
+          );
+          f(frost, -3, -7.6, 1, -8.2, 4, -7.2, 0, -7.1, -2, -6);
+          p(hi, [-10, -14, -1, -12, 3, -9, -2, -9.8, -6, -11]);
+          p(mid, [-10, -9, -4, -6, 0, -2, -5, -2, -8, -4]);
+          optic(-5.3, -5, 1.34);
+          p(accent, [0, -3, 4, -3, 7, -4, 4, -1.1, 2, -1]);
+          break;
+        case 2: // 重锤 · twin artillery tubes, piston knuckles and striped brow
+          pair(() => {
+            p(metal, [6, -2, 7, -13, 11, -14, 12, -3, 10, 2]);
+            p(
+              joint,
+              [6.6, -13, 7.8, -14.6, 11.3, -14.4, 12, -12, 11.5, -9.4, 7, -9.7],
+            );
+            l("#a9c1c7", 0.6, 7.4, -13.4, 11.3, -13.2);
+            l(accent, 0.7, 8, -11.6, 10.6, -11.6);
+          });
+          boots(1.16, 1);
+          p(metal, [-9, -5, 9, -5, 9, 2, 5, 6, -5, 6, -9, 2]);
+          p(armor, [-8, -3, 8, -3, 6, 1, 0, 4, -6, 1]);
+          vent(-2, 1, 4);
+          arms(() => {
+            p(armor, [6, -6, 12, -7, 15, -4, 15, -1, 8, 1, 6, -2]);
+            l(hi, 0.72, 8, -5, 12, -6, 14, -4);
+            vent(10, -3.7, 3, 2);
+            p(steel, [7, 0, 13, -1, 15, 1, 14, 6, 11, 8, 6, 7, 5, 4]);
+            p(armor, [7, 0, 13, 0, 14, 2, 13, 5, 7, 6, 5.6, 4]);
+            for (let i = 0; i < 3; i++) {
+              const a = 6.7 + i * 2.2;
+              p(joint, [a, 4, a + 1.8, 3.6, a + 1.8, 7, a, 7.3], 0.32);
+              l("#8c9cac", 0.42, a + 0.5, 4.6, a + 1.1, 4.35);
+            }
+            l(hi, 0.7, 7, 1.4, 12.3, 1.4);
+          });
+          p(
+            shell,
+            [-7, -8, -4, -11, 5, -11, 8, -8, 7, -3, 4, -1, -4, -1, -7, -4],
+          );
+          p(edge, [-6, -7, 8, -7, 7, -4, 3, -2, -3, -3]);
+          l(accent, 1.45, -3, -5.6, 5.9, -5.6);
+          p(steel, [-4, -4, 3, -3, 6, -4, 4, 0, -2, 0]);
+          for (let i = 0; i < 4; i++)
+            l(edge, 0.64, -1 + i * 1.25, -2.7, -1 + i * 1.25, -0.8);
+          p(mid, [-8, -7, -6, -9, 8, -9, 9, -6.8]);
+          for (let j = -5; j <= 5; j += 3)
+            f(edge, j, -8.7, j + 1.6, -8.7, j + 0.6, -7.3, j - 1, -7.3);
+          break;
+        case 3: // 赤蜂 · hover jets, chitin wings, opposing pincers
+          pair((s) => {
+            pivot(5, -3, (action?.stride || 0) * 0.31 * s);
+            p(lo, [4, -3, 13, -11, 15, -10, 13, -3, 8, 0]);
+            f("#ff8063", 6, -4, 13, -10, 13, -7, 9, -4);
+            l(hi, 0.58, 9, -5, 13.5, -9);
+            p(steel, [4, -1, 12, -3, 14, 0, 6, 3]);
+            f(accent, 7, 0, 12, -2, 11, 0);
+          });
+          p(joint, [-5, -2, 5, -2, 4, 4, 0, 10, -4, 4]);
+          for (let j = 0; j < 3; j++) {
+            const w = 4 - j;
+            f(
+              j === 1 ? accent : mid,
+              -w,
+              1 + j * 2,
+              0,
+              2 + j * 2,
+              w,
+              1 + j * 2,
+              w - 0.5,
+              2 + j * 2,
+              0,
+              3.4 + j * 2,
+              0.5 - w,
+              2 + j * 2,
+            );
+          }
+          arms(() => {
+            p(joint, [4, -3, 9, -3, 12, 2, 10, 5, 7, 2]);
+            p(armor, [8, -2, 12, -1, 14, 3, 10, 5, 7, 2]);
+            p(mid, [10, 3, 14, 2, 12, 7, 6, 10, 9, 6]);
+            f(hi, 13, 3, 11.5, 6.4, 7, 9, 11, 5);
+            p(hi, [8, 3, 10, 4, 6, 6], 0.45);
+          });
+          p(
+            shell,
+            [-8, -5, -7, -9, -3, -11, 4, -11, 8, -8, 8, -4, 4, 0, -3, 0],
+          );
+          p(edge, [-7, -7, -3, -8, 5, -8, 8, -7, 7, -4, 3, -2, -3, -2]);
+          optic(1, -5.3, 2.62);
+          o("#fc7623", 1, -5.3, 1.65, 1.65);
+          o("#fffde1", 0.67, -5.66, 1.02, 1.02);
+          pair(() => {
+            p(mid, [2, -9, 5, -10, 9, -13, 7, -8, 4, -7]);
+            f(hi, 4, -9, 8, -11.7, 6.5, -9.5);
+            l("#ff674f", 0.66, 4.5, -4.5, 6, -5.5);
+          });
+          break;
+        case 4: // 夜魇 · swept horns, bat-wing mantle and crescent blades
+          pair(() => {
+            p(
+              lo,
+              [
+                2, 1, 7, -9, 15, -13, 13, -5, 15, 0, 11, -1, 12, 5, 7, 2, 6, 10,
+                3, 4,
+              ],
+            );
+            f(mid, 7, -5, 14, -12, 12, -6, 10, -4, 10, -2);
+            f(accent, 8, -3, 13, -10, 10, -4);
+            p(joint, [2, 0, 7, 2, 11, 10, 4, 8]);
+          });
+          boots(0.94, 1, true);
+          p(metal, [-7, -4, 7, -4, 5, 3, 0, 7, -5, 3]);
+          pair(() => {
+            p(armor, [0, 2, 5, -2, 8, -2, 4, 3, 0, 5]);
+            l(hi, 0.44, 2, 2, 5, 0);
+          });
+          optic(0, 2.8, 1.08);
+          arms(() => {
+            fist(9, 5);
+            p(armor, [6, -3, 10, -3, 12, 3, 7, 5]);
+            p(shell, [5, -5, 12, -8, 14, -3, 10, -1, 6, -1]);
+            l(hi, 0.58, 7, -5, 11.5, -7, 13, -4);
+            f(lo, 8, -3, 11, -4, 12, -3, 10, -2.3);
+            p(mid, [11, 0, 15, -3, 14, 4, 9, 9, 11, 4]);
+            f(hi, 14.5, -1, 13.4, 4, 10, 7.6, 12.6, 3.7);
+          });
+          p(
+            shell,
+            [-7, -9, -2, -12, 4, -11, 7, -9, 7, -4, 2, 0, -5, -2, -7, -4],
+          );
+          p(edge, [-6, -8, 1, -6, 7, -8, 6, -3, 1, 0, -5, -3]);
+          f(accent, -5, -6.7, 0.4, -5.2, -1, -4.2, -4, -5);
+          f(accent, 2, -5.2, 6.5, -7, 5.3, -4.8, 3, -4.2);
+          pair(() => {
+            p(mid, [0, -8, 6, -10, 10, -14, 9, -7, 6, -6]);
+            f(hi, 1, -8, 6, -9.6, 9.4, -13, 7, -9);
+            p(lo, [5, -6, 8, -8, 7, -2, 4, 0]);
+          });
+          p(lo, [-2, -10, 0, -14, 2, -10, 1, -6]);
+          f(hi, -1.1, -10, 0, -13, 0, -8);
+          p(mid, [-1, -3, 1, -4, 3, -3, 1, 0]);
+          break;
+        case 5: // 刺隼 · one-sided rail, range finder and bipod
+          p(metal, [-10, 2, -14, -12, -10, -14, -5, 1]);
+          p(lo, [-15, -11, -15, -13, -10, -14.5, -9, -11, -13, -9]);
+          l(hi, 0.62, -14, -12, -10, -13);
+          for (let j = 0; j < 4; j++)
+            l(
+              mid,
+              0.75,
+              -12 + j * 0.6,
+              -8 + j * 1.9,
+              -9 + j * 0.6,
+              -9 + j * 1.9,
+            );
+          boots(0.88, 1);
+          p(steel, [-7, -4, 6, -4, 5, 3, 0, 6, -6, 3]);
+          p(armor, [-8, -4, 1, 0, 7, -3, 4, 2, -3, 5, -7, 3]);
+          p(lo, [-7, 0, -2, 4, -9, 9, -8, 4, -12, 6]);
+          arms((s) => {
+            fist(8, 5);
+            p(armor, [6, -4, 10, -5, 12, -1, 10, 4, 7, 4]);
+            p(mid, [6, -6, 10, -7, 13, -4, 11, -2, 6, -2]);
+            if (s === 1) {
+              p(steel, [-2, 3, 3, 1, 12, 1, 14, 4, 10, 6, 0, 6]);
+              p(lo, [9, 0, 14, 0, 15, 5, 10, 5]);
+              l(accent, 0.68, 1, 4, 8, 3.5);
+              optic(12.3, 2.5, 1.48);
+              l(edge, 0.8, 6, 6, 9, 10);
+            }
+          });
+          p(shell, [-8, -6, -4, -11, 2, -13, 7, -10, 8, -6, 4, -1, -4, -1]);
+          p(joint, [-6, -8, 2, -8, 8, -6, 5, -2, 1, -1, -4, -3]);
+          p(mid, [-7, -7, -1, -10, 6, -10, 10, -7, 2, -8]);
+          l(hi, 0.56, -4, -8.8, 3, -9.5, 7, -8.4);
+          p(hi, [4, -5, 9, -5, 5, -1.7]);
+          optic(1, -5.8, 3);
+          l("#133233", 0.38, -1.8, -5.8, 3.8, -5.8);
+          l("#133233", 0.38, 1, -8.5, 1, -3);
+          p(lo, [-9, -9, -5, -7, -5, -3, -8, -1]);
+          break;
+        case 6: // 铁壁 · track links and paired siege shields
+          pair((s) => {
+            pivot(4, 4, -s * (action?.stride || 0) * 0.22);
+            p(edge, [1, 4, 11, 4, 13, 8, 11, 12, 2, 12, 0, 9]);
+            for (let i = 0; i < 3; i++) {
+              o(steel, 3 + i * 3.5, 9, 1.53, 1.53);
+              o("#85939f", 3 + i * 3.5, 9, 0.75, 0.75);
+              l("#9297a5", 0.47, 3 + i * 3.5, 11.1, 4.8 + i * 3.5, 11.1);
+            }
+          });
+          p(metal, [-11, -4, 11, -4, 10, 6, 5, 9, -5, 9, -10, 6]);
+          p(lo, [-6, 0, 6, 0, 4, 6, 0, 8, -4, 6]);
+          vent(-2.5, 3, 5, 4);
+          p(
+            steel,
+            [-9, -4, -8, -9, -4, -11, 5, -11, 9, -8, 10, -4, 5, 0, -5, 0],
+          );
+          p(mid, [-8, -8, -4, -10, 5, -10, 8, -8, 8, -6, -8, -6]);
+          f("#a2b1c1", -7, -8, -4, -9.8, 4.5, -9.8, 6.5, -8.8, -4, -8.8);
+          vent(-3.7, -7, 2.1, 1);
+          vent(1.5, -7, 2.1, 1);
+          p(edge, [-7, -6, 8, -6, 6, -3, -5, -3]);
+          l(accent, 1.3, -3, -4.7, 5, -4.7);
+          l("#fff6bb", 0.48, 1, -5, 4, -5);
+          arms(() => {
+            p(steel, [5, -5, 12, -6, 15, -3, 15, 6, 12, 9, 5, 7, 4, -1]);
+            p(armor, [6, -4, 12, -5, 14, -3, 14, 5, 12, 6, 6, 5]);
+            f("#b9c5c9", 6, -3, 11, -4, 13, -2, 8, -1);
+            f(lo, 7, 1, 13, -1, 13, 4, 7, 5);
+            for (let j = 0; j < 2; j++)
+              f(
+                "#f9b546",
+                7 + j * 3,
+                1.5 - j,
+                9 + j * 3,
+                1 - j,
+                11 + j * 3,
+                4 - j,
+                9 + j * 3,
+                4.5 - j,
+              );
+            optic(11, -2, 0.92);
+            l("#acc6d2", 0.38, 6, 6, 11, 7);
+          });
+          break;
+        case 7: // 天穹 · solar ring, reactor iris and hammer pods
+          for (const [w, k] of [
+            [2.5, edge],
+            [1.65, accent],
+            [0.56, "#ffe577"],
+          ]) {
+            c.beginPath();
+            c.arc(0, -1, 12.3, 0, Math.PI * 2);
+            c.lineWidth = w;
+            c.strokeStyle = k;
+            c.stroke();
+          }
+          pair((s) => {
+            p(lo, [3, -3, 10, -11, 15, -13, 13, -6, 9, 0, 14, 10, 7, 8, 1, 2]);
+            f(mid, 6, -3, 10, -10, 14, -12, 12, -7);
+            f(hi, 10, -9.5, 14, -12, 11, -8);
+            pivot(3, 4, -s * (action?.stride || 0) * 0.35);
+            p(armor, [0, 3, 6, 1, 9, 9, 5, 7, 4, 12, 1, 9]);
+            f(accent, 2, 4, 5, 5, 4, 10);
+          });
+          p(metal, [-10, -4, 10, -4, 8, 4, 0, 9, -8, 4]);
+          pair(() => {
+            p(mid, [0, 1, 8, -3, 7, 3, 1, 7]);
+            f(hi, 1, 2, 6, 0, 4, 2);
+          });
+          optic(0, 2.4, 2.75);
+          p("#ffdf67", [0, 0.1, 1.5, 2.3, 0, 4.6, -1.5, 2.3], 0.36);
+          o("#fff", 0, 2.3, 0.6, 0.99);
+          arms(() => {
+            p(armor, [7, -6, 12, -8, 15, -4, 15, 3, 12, 7, 8, 5, 6, 2]);
+            p(lo, [7, -1, 13, -3, 15, 0, 14, 4, 10, 6, 7, 4]);
+            optic(10.8, 1.3, 2.36);
+            f(hi, 8, -5, 12, -7, 14, -4, 11, -5);
+            l(hi, 0.57, 8, 4, 10, 5, 13, 4);
+          });
+          p(edge, [-7, -7, -3, -11, 4, -11, 7, -6, 4, -2, 0, 0, -5, -3]);
+          pair(() => {
+            p(shell, [0, -8, 5, -11, 9, -13, 7, -7, 4, -5]);
+            f(hi, 1, -8, 8, -12, 6, -9);
+            p(mid, [4, -6, 7, -7, 6, -1, 3, -2]);
+          });
+          p(hi, [-3, -9, 0, -14.5, 3, -9, 0, -6]);
+          f(accent, -1.3, -9, 0, -12, 1.3, -9, 0, -7.6);
+          optic(0, -5, 2.08);
+          break;
+      }
       c.restore();
     }
     function portrait() {
@@ -3463,23 +4141,35 @@
     }
     function draw() {
       C.drawImage(bg, 0, 0, 512, 320);
-      each((x, y, t) => {
-        let p = { x, y },
-          d = dist(active, p);
-        if (
-          (mode === "move" && range.has(key(p))) ||
-          (mode === "aim" && d <= weapon.d && d >= weapon.min)
-        ) {
-          B(
-            C,
-            x * 32 + 1,
-            y * 32 + 1,
-            30,
-            30,
-            mode === "move" ? "#007df095" : "#ff46278a",
-          );
-        }
-      });
+      // Draw a single bright boundary around the range without hiding cover.
+      if (mode === "move" || mode === "aim") {
+        const moving = mode === "move";
+        const inside = (x, y) => {
+          if (!tile(x, y)) return false;
+          if (moving) return range.has(key({ x, y }));
+          const d = dist(active, { x, y });
+          return d <= weapon.d && d >= weapon.min;
+        };
+        each((x, y) => {
+          if (!inside(x, y)) return;
+          const a = x * 32 + 16,
+            b = y * 32 + 16;
+          B(C, a - 15, b - 15, 30, 30, moving ? "#066fe681" : "#eb372974");
+          for (const [dx, dy] of dirs)
+            if (!inside(x + dx, y + dy)) {
+              const x0 = a + dx * 15.4,
+                y0 = b + dy * 15.4;
+              const line = [
+                x0 - dy * 16,
+                y0 - dx * 16,
+                x0 + dy * 16,
+                y0 + dx * 16,
+              ];
+              shape(C, null, line, moving ? "#093c818f" : "#922838bd", 1.84);
+              shape(C, null, line, moving ? "#74f9ff" : "#ffb05f", 0.92);
+            }
+        });
+      }
       if (stage.target) {
         let [x, y] = stage.target;
         C.save();

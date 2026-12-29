@@ -34,6 +34,27 @@ vm.runInNewContext(
     `
 (async () => {
   mute = true;
+  // Ignore colors so a recolor alone cannot pass as a new chassis.
+  const forms = new Set(), seen = new Set();
+  const terrains = new Set(chapters.flatMap(c => [...c.map.join("")]));
+  assert.deepEqual(terrains, new Set(Object.keys(names)));
+  for (const {u} of arsenal) {
+    if (seen.has(u.i)) continue;
+    seen.add(u.i);
+    const points = [];
+    const record = (...coords) => {
+      assert.ok(coords.every(Number.isFinite));
+      points.push(coords);
+    };
+    const pen = new Proxy(ctx("pic"), {
+      get: (obj, key) => ["lineTo", "ellipse", "arc"].includes(key) ? record : obj[key],
+    });
+    robot(pen, u, 0, 0, u.bad);
+    assert.ok(points.length, u.name);
+    forms.add(JSON.stringify(points));
+  }
+  assert.equal(forms.size, 8);
+  console.log("9 种地形和 8 款机体造型通过");
   // Each playable weapon must have its own render path. Draw times out of
   // order, as a player can seek backwards in a preview.
   const weapons = new Set();
