@@ -10,6 +10,12 @@ const element = () => ({
   children: [],
   getContext: () => ctx,
   after() {},
+  showModal() {
+    this.open = true;
+  },
+  close() {
+    this.open = false;
+  },
 });
 const items = new Map();
 const localStorage = {
@@ -160,11 +166,23 @@ vm.runInNewContext(
   cancel();
   assert.equal(active.x, 2);
   assert.equal(readSlot(0).data.units[0].x, 2);
+  const resumes = new Map();
   const originalCheckpoint = checkpoint;
   checkpoint = (...args) => {
     originalCheckpoint(...args);
     const slot = readSlot(0);
     assert.ok(slot.data, slot.error);
+    const s = slot.data;
+    if (s.enemyFrom !== null && s.round === 1) {
+      if (s.level === 14 && s.ops.support && s.ops.aided && s.enemyFrom === 3)
+        resumes.set("支援", {mid:s});
+      if (s.level === 19 && s.ops.step === 1 && !s.ops.cut && !resumes.has("连动"))
+        resumes.set("连动", {mid:s});
+    }
+    for (const pair of resumes.values()) {
+      if (!pair.next && s.level === pair.mid.level && s.round === pair.mid.round + 1 && s.enemyFrom === null)
+        pair.next = s;
+    }
   };
 
   // Exercise each pilot's unlocks, costs, buffs, conversion of pre-growth slots,
@@ -264,7 +282,22 @@ vm.runInNewContext(
   assert.equal(crew.cash, 3000);
   home = newTeam(11);
   launch(11);
+  prepareStage(home,freshOps(true));
+  select(units[0]);
   const legacy = snapshot();
+  delete legacy.ops;
+  const v2 = clone(legacy);
+  v2.version = 2;
+  delete v2.crew.story;
+  delete v2.home.story;
+  assert.ok(validBattle(v2));
+  restore(v2);
+  assert.ok(ops.legacy);
+  assert.equal(units.length, stage.foes.length+3);
+  cycle();
+  start();
+  assert.equal(ops.legacy,false);
+  assert.equal(units.length,stage.foes.length+3+stage.waves.length);
   legacy.version = 1;
   delete legacy.home;
   delete legacy.crew;
@@ -291,15 +324,49 @@ vm.runInNewContext(
   launch(0);
   console.log("成长、改造、精神与旧档迁移通过");
 
+  // Each row records turn, pilot, destination, target, weapon, spirits and optional command.
+  async function play(route) {
+    for (const [r, j, x, y, v, w, skills, action] of route) {
+      assert.equal(active.i, j);
+      assert.equal(round, r);
+      assert.ok(!busy && !done);
+      for(const skill of skills)assert.ok(cast(skill));
+      cycle();
+      choices[0][1]();
+      cycle();
+      assert.ok(range.has(key({ x, y })));
+      pick({ x, y });
+      cycle();
+      if (action) {
+        const item = choices.find(([name]) => name.includes(action === "talk" ? "劝降" : "断能"));
+        assert.ok(item, action);
+        item[1]();
+      } else if (v != null) {
+        choices[0][1]();
+        cycle();
+        choices[w][1]();
+        cycle();
+        pick(units[v]);
+        assert.equal(mode, "confirm");
+        cycle();
+        await choices[0][1]();
+      } else choices[1][1]();
+      if (busy) await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.ok(done && victorious,stage.name);
+  }
+  let preDeep;
+  assert.equal(chapters.length,26);
   assert.equal(plans.length, chapters.length);
   for (let i = 0; i < chapters.length; i++) {
     launch(i);
     const before = clone(home);
-    assert.equal(new Set(units.map(key)).size, units.length);
+    assert.equal(new Set(units.filter(u=>u.hp).map(key)).size, units.filter(u=>u.hp).length);
     assert.ok(units.every((u) => land(u.x, u.y)));
     assert.equal(tile(base.x, base.y), "h");
     assert.ok(terrain.every((row) => row.length === 16));
     assert.ok(!check());
+    if (at(base)) at(base).hp = 0;
     Object.assign(team(true)[0], base);
     assert.ok(check());
     assert.ok(!records[i]);
@@ -323,32 +390,17 @@ vm.runInNewContext(
     delete records[i];
     home = before;
     start();
-    for (const [r, j, x, y, v, w] of plans[i]) {
-      assert.equal(active.i, j);
-      assert.equal(round, r);
-      assert.ok(!busy && !done);
-      cycle();
-      choices[0][1]();
-      cycle();
-      assert.ok(range.has(key({ x, y })));
-      pick({ x, y });
-      cycle();
-      if (v != null) {
-        choices[0][1]();
-        cycle();
-        choices[w][1]();
-        cycle();
-        pick(units[v]);
-        assert.equal(mode, "confirm");
-        cycle();
-        await choices[0][1]();
-      } else choices[1][1]();
-      if (busy) await new Promise((resolve) => setImmediate(resolve));
+    if (i === 19) preDeep = clone(home);
+    await play(plans[i]);
+    if (i === 19) {
+      assert.equal(ops.retreated,1);
+      assert.equal(round,8);
+      assert.ok(!home.story.abyss);
     }
     assert.ok(done);
     assert.equal(records[i], round);
     assert.ok(home.cash >= before.cash + 1000 + i * 100);
-    assert.ok(home.pilots.every((p, j) => p.xp >= before.pilots[j].xp + 25));
+    assert.ok(home.pilots.every((p, j) => p.xp >= (before.pilots[j]?.xp||0) + 25));
     const settled = clone(home);
     assert.ok(check());
     assert.deepEqual(home, settled);
@@ -356,6 +408,84 @@ vm.runInNewContext(
     assert.equal(readSlot(1).data.level, i);
     assert.equal(readSlot(2).data.level, 0);
     console.log(stage.name, round);
+  }
+  assert.match(ending(home),/普通结局/);
+  home = preDeep;
+  launch(19);
+  await play(secrets.towers);
+  assert.equal(ops.cut,3);
+  assert.equal(ops.retreated,0);
+  assert.ok(!hasPilot(home,"tide"));
+  assert.equal(units.find(u=>u.core).armor,0);
+  console.log("双塔断能通关通过");
+
+  // Recruitment is optional. Missed prerequisites and late approaches must fail.
+  home = newTeam();
+  launch(3);
+  let candidate=contactUnit();
+  candidate.hp=Math.ceil(candidate.max*.4);
+  assert.ok(!eligible(candidate));
+  candidate.hp--;
+  assert.ok(eligible(candidate));
+  candidate.hp=1;
+  ops.spare=true;
+  assert.equal(damage(candidate,active.w[0],active),0);
+  ops.spare=false;
+  await fight(active,candidate,active.w[0]);
+  assert.ok(crew.story.lost_snow);
+  assert.ok(!home.story?.lost_snow);
+  start();
+  assert.ok(contactUnit());
+  for(const i of [5,9,10,18]){
+    launch(i);
+    assert.ok(!eligible(contactUnit()));
+    if(i===10){
+      for(const v of units.filter(u=>u.guard)) v.hp=0;
+      round=5;
+      assert.ok(eligible(contactUnit()));
+      round=6;
+      assert.ok(!eligible(contactUnit()));
+    }
+  }
+  for(const i of [13,21,15,22]){
+    launch(i);
+    if(stage.escort)ops.train=0;
+    else round=stage.deadline;
+    assert.ok(check(true)&&!victorious);
+  }
+  home = newTeam();
+  records = {};
+  assert.equal(secrets.allies.length,26);
+  for (const [i,route] of secrets.allies.entries()) {
+    launch(i);
+    if (contactUnit()) {
+      openIntel();
+      $("holdFire").onclick();
+      $("backIntel").onclick();
+      assert.ok(ops.spare);
+    }
+    if (i===14) {
+      assert.equal(team(false).length,6);
+      assert.equal(units.filter(u=>u.bad).length,18);
+    }
+    if (i===25) assert.equal(units.filter(u=>!u.bad && u.spawn===2).length,5);
+    await play(route);
+    if(i===5)assert.match(ending(home),/同盟结局/);
+    if(i===7)assert.ok(home.story.link&&!hasPilot(home,"echo"));
+    if(i===14)assert.ok(home.story.ally && ops.support);
+    if(i===19)assert.ok(!ops.cut && home.story.abyss && hasPilot(home,"tide"));
+  }
+  assert.equal(ops.phase,2);
+  assert.match(ending(home),/真结局/);
+  console.log("全员招募、隐藏奖励、三阶段决战及三种结局条件通过");
+  checkpoint = originalCheckpoint;
+  assert.equal(resumes.size, 2);
+  for (const [label,{mid,next}] of resumes) {
+    assert.ok(next,label);
+    await restore(mid);
+    const live = snapshot();
+    assert.deepEqual({...live,time:0}, {...next,time:0},label);
+    console.log(label + "中途恢复后与连续战斗结果一致");
   }
 })();
 `,
@@ -367,5 +497,6 @@ vm.runInNewContext(
     assert,
     console,
     plans: require("./routes.json"),
+    secrets: require("./secrets.json"),
   },
 );

@@ -630,6 +630,7 @@
     <div class="row">
       <h2 id="titleList"></h2>
       <button id="exitList">返回</button>
+      <button id="newCampaign">新战役</button>
     </div>
     <div id="list"></div>
     <p id="note"></p>
@@ -1001,6 +1002,100 @@
       >按 M 快速静音或恢复声音。进入战斗和武器演示时会自动切换配乐。</small
     >
   </dialog>
+  <style>
+    #frames {
+      flex-wrap: wrap;
+    }
+    #frames button {
+      min-width: 105px;
+    }
+    #orders {
+      padding: 4px 8px;
+      font-size: 13px;
+      color: #89defe;
+    }
+    #objective {
+      color: #ffd27b;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+    #objective:empty {
+      display: none;
+    }
+    #readout {
+      white-space: pre-line;
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    #intel .row {
+      position: sticky;
+      top: 0;
+      background: #122840;
+      padding: 7px;
+      flex-wrap: wrap;
+    }
+    #holdFire {
+      color: #ffe482;
+    }
+    #missions {
+      max-height: 90dvh;
+      overflow: auto;
+      padding-top: 0;
+    }
+    #missions > .row {
+      position: sticky;
+      top: 0;
+      background: #0c1b2d;
+      z-index: 1;
+      padding: 12px 0;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid #345270;
+    }
+    #titleList {
+      margin-right: auto;
+    }
+    #newCampaign {
+      color: #ffcf85;
+    }
+    #list {
+      margin-top: 10px;
+    }
+    #list button {
+      scroll-margin: 90px 0;
+    }
+    #cmd .event {
+      color: #ffde87;
+      border-color: #bc914e;
+    }
+    @media (max-width: 470px) {
+      #titleList {
+        width: 100%;
+      }
+      #missions > .row button {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      #orders {
+        padding: 3px 5px;
+        font-size: 11px;
+      }
+      #objective {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <dialog id="intel" class="system" aria-label="作战情报">
+    <div class="row">
+      <h2>作战情报</h2>
+      <button id="holdFire">开启留手</button
+      ><button id="backIntel">返回</button>
+    </div>
+    <p id="readout"></p>
+  </dialog>
   <dialog id="theater" class="system" aria-label="武器演示">
     <div class="row">
       <h2>武器演示</h2>
@@ -1070,10 +1165,13 @@
             <b id="turn"></b>
           </div>
           <hr />
-          <small>胜利条件</small>
+          <div class="row">
+            <small>胜利条件</small><button id="orders">作战情报</button>
+          </div>
           <p id="goal"></p>
+          <div id="objective"></div>
           <p><small>失败条件</small></p>
-          <p>基地失守或我军全灭</p>
+          <p id="loseText">基地失守或我军全灭</p>
           <button id="hangarBtn"><span>整备</span><b id="funds"></b></button>
         </div>
         <div class="box" id="panel">
@@ -1571,11 +1669,1141 @@
           ["z", 13, 4],
         ],
         brief: "天穹是最后的指挥核心。守住入口，越过两道水闸，集中火力击破它！",
-        end: "天穹已停机。港口的第一班列车迎着晨光出发，三台机甲终于可以返航。",
+        end: "天穹停机，港口的第一班列车迎着晨光出发。就在此时，海面传来一串求救信号。",
         tip: "先借水闸拖住两台铁壁。保留重锤的能量，利用五格射程攻击天穹，其他机体再跟进。",
         theme: 3,
       },
     ];
+    // Fixed maps and deployments for the second campaign. Rows use the same
+    // nine terrain symbols as the first twelve chapters. Waves are 1-based.
+    const western = [
+      [2, 4],
+      [2, 5],
+      [2, 6],
+    ];
+    function operation(
+      name,
+      goal,
+      theme,
+      map,
+      foes,
+      brief,
+      tip,
+      end,
+      extra = {},
+    ) {
+      const rows = map.trim().split(/\s+/);
+      const y = rows.findIndex((r) => r.includes("h")),
+        x = rows[y].indexOf("h");
+      chapters.push({
+        name,
+        goal,
+        theme,
+        map: rows,
+        base: [x, y],
+        allies: western,
+        foes,
+        brief,
+        tip,
+        end,
+        hold: 0,
+        boss: false,
+        target: null,
+        ...extra,
+      });
+    }
+    operation(
+      "余烬信标",
+      "击破全部敌机",
+      0,
+      `
+    ff..m.....w..~~~
+    ...mm.ff..w...~~
+    .f...rrrcr=rrc.~
+    ...f.r....w..r..
+    .hrrrr..f.w..r..
+    ..r..crrrr=rrc..
+    ..r..r....w..f.~
+    .fcrrr.ff.w.m..~
+    .....f.mm.w.m.~~
+    ..ff...m..w..~~~`,
+      [
+        ["b", 6, 4],
+        ["a", 8, 6],
+        ["s", 8, 2],
+        ["t", 10, 5],
+        ["b", 13, 2],
+        ["n", 13, 5],
+        ["a", 14, 7],
+      ],
+      "天穹沉默后，海面浮起一枚求救信标。北岸预备队前来补足六机。",
+      "第 3 回合东岸出现增援。两座桥都要留人照应。",
+      "信标来自一列运送幸存者的装甲列车。",
+      {
+        waves: [
+          [3, "s", 14, 4],
+          [3, "b", 14, 6],
+        ],
+      },
+    );
+    operation(
+      "破晓列车",
+      "护送列车到东站",
+      1,
+      `
+    .f....mmm....f..
+    ..f....m...f....
+    ..crrrrcrrrrc...
+    ..r.ff.r.ff.r.m.
+    .hr....r....r...
+    ..rrrrrrrrrrrrr.
+    ..r....r....r...
+    ..crrrrcrrrrc...
+    .ff..m...m...ff.
+    ....mm...m......`,
+      [
+        ["b", 6, 3],
+        ["a", 7, 7],
+        ["s", 9, 1],
+        ["t", 11, 4],
+        ["b", 12, 7],
+        ["n", 14, 2],
+        ["s", 15, 8],
+      ],
+      "列车沿中央铁路向东。清空沿线两格内的敌军，保护车上的工程师。",
+      "每个敌方回合结束后前进两格。沿线每台近敌造成 350 损伤，车毁即败。",
+      "工程师交出了极光炉的钥匙。守住它，整座城市就能活下来。",
+      {
+        escort: true,
+        waves: [
+          [3, "b", 8, 0],
+          [4, "s", 10, 9],
+          [4, "t", 13, 9],
+        ],
+      },
+    );
+    operation(
+      "绝境防线",
+      "守住能源站，消灭两波援军及守军",
+      2,
+      `
+    ff....r.m.r...ff
+    ..mm..r...r.mm..
+    ..crrrcrrrcrrrc.
+    ..r..fr..fr...r.
+    .fr..rrrrrr..fr.
+    ..crrrrhrrrrrrc.
+    .fr..rrrrrr..fr.
+    ..r..fr..fr...r.
+    ..crrrcrrrcrrrc.
+    ff...mr...rm..ff`,
+      [
+        ["n", 2, 2],
+        ["z", 14, 8],
+        ["s", 0, 5],
+        ["s", 14, 2],
+        ["s", 2, 8],
+        ["s", 15, 5],
+        ["t", 6, 0],
+        ["t", 10, 9],
+        ["b", 3, 4],
+        ["b", 12, 6],
+      ],
+      "六机守卫极光炉。两名指挥官交叉掩护，西侧狙击手沈岚请求秘密通话。",
+      "两名首领每回合行动两次。第 3 回合南北增援，第 5 回合东西增援。陆遥贴近沈岚可劝她作为友军参战。",
+      "极光炉点亮了整片海岸。北方海沟里，一个远比天穹强大的信号苏醒了。",
+      {
+        allies: [
+          [7, 4],
+          [6, 5],
+          [7, 5],
+        ],
+        limit: 6,
+        waves: [
+          [3, "s", 4, 0],
+          [3, "t", 8, 0],
+          [3, "b", 7, 9],
+          [3, "b", 12, 9],
+          [5, "n", 0, 3],
+          [5, "s", 15, 7],
+          [5, "t", 15, 4],
+          [5, "b", 0, 7],
+        ],
+      },
+    );
+    operation(
+      "雾港突围",
+      "第 6 回合结束前突入东岸金格",
+      3,
+      `
+    .....w....w...~~
+    ..ff.w..f.w.c..~
+    .crrr=rrrr=rrr..
+    .r...w..m.w..r..
+    .hr..w.mm.w..r..
+    ..rrrrrc..w..r.~
+    ...f.w.rrr=rrc.~
+    .f...w....w....~
+    ...ffw..f.w..f~~
+    .....w....w..~~~`,
+      [
+        ["s", 7, 2],
+        ["t", 5, 2],
+        ["b", 8, 6],
+        ["a", 4, 7],
+        ["b", 13, 5],
+        ["s", 12, 1],
+        ["n", 12, 6],
+        ["t", 14, 3],
+      ],
+      "潮水六回合后封闭港口，必须抢在那之前穿过两道水网。",
+      "优先掩护流星过北桥。只需一台机体在金格结束行动。",
+      "冰雾退去。船舱里有一张写着伊芙名字的照片。",
+      {
+        target: [14, 2],
+        deadline: 6,
+        waves: [
+          [3, "b", 0, 1],
+          [3, "t", 15, 3],
+        ],
+      },
+    );
+    operation(
+      "静默天线",
+      "击破北岭的两台夜魇",
+      0,
+      `
+    ..fff.mmm..ff...
+    ..c..m...m...c..
+    ..rrrrrcrrrrrr..
+    mmr.fffrrf..mrmm
+    .hr....r.....r..
+    ..rrrrrcrrrrrc..
+    ..r.m..rff..fr..
+    .fc.m..rrrcrrr..
+    ...mm..f..f...mm
+    .......ff...mmm.`,
+      [
+        ["n", 13, 1],
+        ["n", 10, 7],
+        ["t", 8, 2],
+        ["s", 9, 3],
+        ["t", 11, 5],
+        ["b", 7, 4],
+        ["s", 14, 6],
+        ["a", 5, 7],
+        ["a", 3, 1],
+      ],
+      "两座干扰天线遮蔽了海沟。先消灭两名守卫，不必追击无人机。",
+      "两名队长都会向基地移动。山地可以挡住三成伤害。",
+      "设备里存有一段录音。伊芙曾试图终止深渊实验。",
+      { boss: true },
+    );
+    operation(
+      "长夜警戒",
+      "守住中枢 6 回合或全歼",
+      2,
+      `
+    f...r.....r...ff
+    ..f.r..f..r..f..
+    .crrcrrrrrcrrrc.
+    .r..r.fff.r...r.
+    .r..rrrcrrr...r.
+    .crrrrrrhrrrrrc.
+    .r..r..rr.r..fr.
+    .crrcrrrrrcrrrc.
+    ..f.r.....r.ff..
+    ....r.mmm.r.....`,
+      [
+        ["s", 1, 2],
+        ["b", 0, 6],
+        ["a", 5, 0],
+        ["n", 14, 2],
+        ["t", 12, 7],
+        ["s", 10, 0],
+        ["t", 3, 7],
+        ["a", 12, 9],
+      ],
+      "核对录音需要六回合。敌军会从四个入口轮流攻击。",
+      "第 2、4、6 回合均有增援，避免追击落单的敌机。",
+      "录音证实，敌方中继系统不只控制了无人机。",
+      {
+        allies: [
+          [7, 4],
+          [7, 6],
+          [8, 5],
+        ],
+        hold: 6,
+        waves: [
+          [2, "t", 4, 0],
+          [2, "s", 10, 9],
+          [4, "n", 0, 4],
+          [4, "t", 15, 5],
+          [6, "s", 8, 0],
+          [6, "n", 14, 9],
+        ],
+      },
+    );
+    operation(
+      "失落名单",
+      "击破天穹，寻找伊芙",
+      1,
+      `
+    .ff...mm.w..fff.
+    .......m.w......
+    ..crrrrcr=rrrc..
+    ..r....r.w...r..
+    .hr..ffr.w.fff..
+    ..r..rrr.w..rr..
+    ..rrrc.rr=rrcr..
+    ....m..f.w..mr..
+    ..mm...f.w..mr..
+    ........ww..mm..`,
+      [
+        ["t", 7, 2],
+        ["s", 12, 6],
+        ["b", 9, 2],
+        ["t", 11, 6],
+        ["s", 7, 5],
+        ["a", 6, 8],
+        ["n", 14, 4],
+        ["z", 13, 2],
+        ["b", 14, 8],
+      ],
+      "伊芙被困在破晓的驾驶舱里。带上两位旧识，或许能解除她的控制锁。",
+      "若林雪、莉亚均在队中且救过列车，由夏澄相邻劝降伊芙。击破天穹即可过关。",
+      "海沟闸门升起。一个从未出现在作战手册里的目标正在靠近。",
+      { boss: true, core: true },
+    );
+    operation(
+      "无法战胜的敌人",
+      "坚持 8 回合，或击破深渊",
+      2,
+      `
+    .......f..mm...~
+    ..ff.......m..~~
+    .crrrrcrrrrcrr..
+    .r..f.r..f.r.r.~
+    .hr...r....r.r.~
+    ..rrrrrrrrrrrc..
+    ..r...r.mm.r.r.~
+    ..crrrcrrrrcrr..
+    ...f....f.....~~
+    ..ff...mm....~~~`,
+      [
+        ["z", 13, 5],
+        ["s", 11, 2],
+        ["t", 10, 7],
+        ["t", 9, 3],
+        ["b", 6, 4],
+        ["b", 6, 8],
+        ["s", 14, 4],
+      ],
+      "深渊每回合行动两次、回复 1800 HP。坚守八回合，或切断两座供能塔。",
+      "站到橙色供能塔上执行「断能」。第一座停回复，第二座破防并限制行动。保留双塔击破可获得隐藏机体。",
+      "海沟恢复了寂静。深渊的最后一段电文指向了上空。",
+      {
+        abyss: true,
+        hold: 8,
+        towers: [
+          [6, 2],
+          [6, 7],
+        ],
+      },
+    );
+    operation(
+      "破晓之后",
+      "全歼追击部队",
+      0,
+      `
+    ....w....m.....~
+    .ff.w..mm..ff..~
+    ..rr=rrcrrrrrc.~
+    ..r.w..r..ff.r..
+    .hr.w..r.....r..
+    ..rr=rrrrrrcrc..
+    .....wff..rr.r..
+    ...m.w....rrrc.~
+    ..mm.wwwwww....~
+    ...f.......fff~~`,
+      [
+        ["n", 7, 2],
+        ["t", 8, 5],
+        ["b", 6, 6],
+        ["s", 9, 7],
+        ["s", 13, 2],
+        ["t", 12, 5],
+        ["b", 4, 2],
+        ["n", 13, 7],
+        ["b", 11, 4],
+      ],
+      "截住追兵，不让它们拿到深渊的最后一段电文。",
+      "桥头的敌军会阻挡出击。第 3 回合海岸还有第二梯队。",
+      "坐标指向一座漂浮在云层之上的控制塔。",
+      {
+        waves: [
+          [3, "z", 15, 5],
+          [3, "s", 13, 0],
+          [3, "t", 11, 9],
+        ],
+      },
+    );
+    operation(
+      "雪线救援",
+      "护送救援车到达雪原东端",
+      3,
+      `
+    mmm...r...r..mmm
+    .mm.ffr...rff.m.
+    ..rrrrcrrrcrrr..
+    ..rmm.rr..fmmr..
+    .hr..fr...rf.r..
+    ..rrrrrrrrrrrrr.
+    ..rf..r..fr..r..
+    ..crrrcrrrcrrc..
+    ...f..r...rff...
+    mm....r...r...mm`,
+      [
+        ["n", 8, 2],
+        ["t", 9, 4],
+        ["s", 12, 2],
+        ["t", 12, 7],
+        ["b", 7, 0],
+        ["b", 8, 7],
+        ["s", 6, 9],
+        ["s", 14, 6],
+        ["n", 14, 4],
+      ],
+      "救援车正在雪线下抢运伤员。别让敌军接近它。",
+      "护送车辆沿中路行驶，北方第 3 回合、南方第 5 回合增援。",
+      "最后一批伤员抵达了机场。接下来，该轮到我们出发了。",
+      {
+        escort: true,
+        waves: [
+          [3, "t", 10, 0],
+          [3, "b", 12, 0],
+          [5, "n", 11, 9],
+          [5, "s", 14, 9],
+        ],
+      },
+    );
+    operation(
+      "空岛航路",
+      "第 7 回合结束前到达金格",
+      0,
+      `
+    ..w..f..w....~~~
+    ..w..mm.w..f..~~
+    ..rrrcrr=rrrrc.~
+    ..r...r.w..f.r..
+    .hr...r.w..m.r..
+    ..rrrcrr=rrcrc..
+    ..r...r.w..f.r..
+    .frrrcrr=rrrrc..
+    ..w....fw..f..~~
+    ..w.....w....~~~`,
+      [
+        ["s", 7, 1],
+        ["t", 5, 2],
+        ["s", 11, 7],
+        ["n", 11, 5],
+        ["t", 8, 2],
+        ["b", 6, 6],
+        ["z", 13, 2],
+        ["b", 14, 7],
+        ["b", 9, 3],
+      ],
+      "三条索道通往空岛。七回合内夺取东侧的升降台。",
+      "上路的天穹会抢占桥头，利用南线突进。",
+      "云层上方，三组独立防御程序同时上线。",
+      {
+        target: [14, 5],
+        deadline: 7,
+        waves: [
+          [4, "n", 3, 0],
+          [4, "s", 4, 9],
+        ],
+      },
+    );
+    operation(
+      "三重锁",
+      "击破三台指挥机",
+      1,
+      `
+    .....m...f...mm.
+    ..ff.m...f...m..
+    ..crrrrc..crrc..
+    ..rff..r..r..r..
+    .hr....rrrr..r..
+    ..rrrrrc..crrc..
+    ..r....r..r..r..
+    ..crrrrc..crrc..
+    ..f...mm..mm....
+    .......m..m.....`,
+      [
+        ["n", 13, 2],
+        ["n", 13, 7],
+        ["z", 13, 5],
+        ["t", 7, 2],
+        ["t", 7, 7],
+        ["s", 10, 2],
+        ["s", 10, 7],
+        ["b", 9, 4],
+        ["b", 7, 4],
+        ["t", 10, 5],
+      ],
+      "三把锁同时封住主机入口。先解除两侧防御，还是正面强攻，由你决定。",
+      "队长和主机都必须击破，留心第 3 回合的侧翼。",
+      "控制塔发出警报，地面的能源站正遭遇最后一波攻击。",
+      {
+        boss: true,
+        waves: [
+          [3, "t", 1, 0],
+          [3, "s", 1, 9],
+        ],
+      },
+    );
+    operation(
+      "归航之前",
+      "坚守 7 回合或全歼",
+      2,
+      `
+    ..r...r....r..r.
+    ffr..fr....rf.rf
+    ..crrrcrrrrcrrc.
+    ..r..fr....rf.r.
+    ..r...rrhrrr..r.
+    ..crrrrcrrrcrrc.
+    ..r...r....r..r.
+    ..crrrcrrrrcrrc.
+    ..r..fr....rf.r.
+    ..r...r....r..r.`,
+      [
+        ["s", 2, 0],
+        ["s", 14, 9],
+        ["n", 0, 4],
+        ["n", 15, 4],
+        ["t", 6, 0],
+        ["t", 11, 9],
+        ["a", 2, 7],
+        ["b", 13, 2],
+        ["s", 6, 9],
+        ["s", 12, 0],
+      ],
+      "最后一道防线就在脚下。守住能源站，直到升降梯升空。",
+      "将重锤留守基地。第 3、5、7 回合都会出现新敌人。",
+      "升降梯进入云海。无线电里传来熟悉的声音。",
+      {
+        allies: [
+          [7, 4],
+          [7, 5],
+          [8, 4],
+        ],
+        hold: 7,
+        waves: [
+          [3, "n", 2, 9],
+          [3, "n", 14, 0],
+          [5, "s", 2, 0],
+          [5, "t", 15, 5],
+          [7, "z", 8, 9],
+          [7, "t", 8, 0],
+        ],
+      },
+    );
+    operation(
+      "钢铁的黎明",
+      "击破中枢的三种形态",
+      3,
+      `
+    f..m..w....w...f
+    ...m..w.ff.w.m..
+    ..crrr=rrrr=rc..
+    ..r.f.w....w.r..
+    .hr...w.mm.w.r..
+    ..rrrr=rrrr=rc..
+    ..r...w.ff.w.r..
+    ..crrr=rrrr=rc..
+    ...m..w....w.m..
+    f..m..w....w...f`,
+      [
+        ["z", 13, 5],
+        ["n", 10, 2],
+        ["n", 10, 7],
+        ["s", 8, 3],
+        ["t", 7, 5],
+        ["t", 6, 7],
+        ["s", 13, 7],
+        ["b", 5, 2],
+        ["b", 3, 8],
+      ],
+      "最后的中枢有三层独立机体。过去救下的同伴将从两翼支援我们。",
+      "形态切换时有新敌机抵达。保留必杀和热血，最终形态每回合行动两次。",
+      "黎明穿过云海，所有机体同时收到了停火指令。",
+      {
+        boss: true,
+        core: true,
+        finale: true,
+        waves: [
+          [3, "s", 14, 1],
+          [3, "t", 14, 8],
+          [5, "n", 15, 5],
+          [5, "t", 12, 7],
+        ],
+      },
+    );
+    // Pilot slots and chassis IDs are separate. A recruit keeps their slot
+    // across chapters, even when a six-unit sortie leaves someone in reserve.
+    const recruits = {
+      snow: [
+        "林雪",
+        "白夜",
+        1,
+        "#eef6ff",
+        "#677ace",
+        "电弧刃",
+        "狙击炮",
+        "星雨弹幕",
+        1370,
+        6,
+        5,
+      ],
+      thunder: [
+        "雷恩",
+        "雷霆",
+        2,
+        "#ffbb47",
+        "#752d23",
+        "重拳",
+        "电磁炮",
+        "裂地重炮",
+        2100,
+        4,
+        4,
+      ],
+      echo: [
+        "莉亚",
+        "幻蝶",
+        1,
+        "#fc99ff",
+        "#70349c",
+        "短刃",
+        "飞弹",
+        "星雨弹幕",
+        1450,
+        7,
+        4,
+      ],
+      knight: [
+        "凯撒",
+        "黑骑士",
+        4,
+        "#939fb6",
+        "#202543",
+        "斩击",
+        "电磁炮",
+        "烈焰斩",
+        2080,
+        5,
+        4,
+      ],
+      dawn: [
+        "伊芙",
+        "破晓",
+        0,
+        "#ffe69c",
+        "#ca6839",
+        "光束剑",
+        "脉冲枪",
+        "烈焰斩",
+        1720,
+        6,
+        4,
+      ],
+      tide: [
+        "安澜",
+        "深潜者",
+        7,
+        "#35ecff",
+        "#232579",
+        "震荡锤",
+        "湮灭炮",
+        "裂地重炮",
+        2300,
+        5,
+        6,
+      ],
+      wing: [
+        "岑空",
+        "云雀",
+        1,
+        "#b7ffd5",
+        "#227960",
+        "电弧刃",
+        "飞弹",
+        "星雨弹幕",
+        1320,
+        6,
+        4,
+      ],
+      guard: [
+        "周城",
+        "磐石",
+        6,
+        "#9dc7f1",
+        "#25438c",
+        "撞击",
+        "榴弹",
+        "裂地重炮",
+        2210,
+        4,
+        4,
+      ],
+      flash: [
+        "祁光",
+        "晨剑",
+        0,
+        "#ffab8f",
+        "#973b52",
+        "光束剑",
+        "脉冲枪",
+        "烈焰斩",
+        1650,
+        5,
+        3,
+      ],
+      ally: [
+        "沈岚",
+        "雾鸦",
+        5,
+        "#46e5a0",
+        "#026662",
+        "短刃",
+        "狙击炮",
+        "星雨弹幕",
+        1450,
+        5,
+        5,
+      ],
+    };
+    const contacts = {
+      4: {
+        key: "snow",
+        foe: 3,
+        who: 0,
+        note: "陆遥相邻，白夜 HP 低于 40%",
+        line: "那串识别码是我发的。给我一个机会，我会替港口守住北线。",
+      },
+      6: {
+        key: "thunder",
+        foe: 3,
+        who: 2,
+        guards: [2, 4],
+        note: "铁岩相邻，先击破两台标有「卫」的护卫",
+        line: "守了十年旧城，今天我想守住城里的人。",
+      },
+      8: {
+        key: "echo",
+        foe: 5,
+        who: 1,
+        note: "夏澄相邻联络莉亚，先让她撤离",
+        line: "现在还不能走。冰港再会，记得带上这段频率。",
+      },
+      10: {
+        key: "echo",
+        foe: 2,
+        who: 1,
+        note: "第 8 话完成联络，夏澄再次相邻",
+        line: "是那段频率！这次换我带你穿过冰港。",
+      },
+      11: {
+        key: "knight",
+        foe: 2,
+        who: 0,
+        guards: [1, 3],
+        note: "先击破两名「卫」副官，再由陆遥相邻劝降，须在第 5 回合结束前完成",
+        line: "你们给了我的人撤离时间。黑骑士向你报到。",
+      },
+      15: {
+        key: "ally",
+        foe: 2,
+        who: 0,
+        note: "陆遥相邻劝降沈岚，她会自动支援至本话结束",
+        line: "西侧狙击组停火。我会替你们守住发射井。",
+      },
+      19: {
+        key: "dawn",
+        foe: 1,
+        who: 1,
+        note: "收编林雪、莉亚并通过第 14 话护送，夏澄相邻",
+        line: "我听见列车的汽笛了。控制锁解除，破晓申请入队！",
+      },
+    };
+    chapters[10].waves = [
+      [3, "s", 6, 1],
+      [3, "t", 10, 8],
+      [5, "n", 14, 4],
+    ];
+    chapters[11].waves = [
+      [3, "s", 12, 2],
+      [3, "t", 12, 7],
+    ];
+    const formsOfCore = [
+      ["中枢·壁垒", 6, 7700, 880, 4, "撞击", "榴弹", "#b7d7ec", "#344274"],
+      ["中枢·蚀月", 4, 9800, 1080, 6, "斩击", "电磁炮", "#df8bff", "#601582"],
+      [
+        "中枢·终焉",
+        7,
+        12600,
+        1330,
+        7,
+        "震荡锤",
+        "湮灭炮",
+        "#ff673a",
+        "#740628",
+      ],
+    ];
+    function freshOps(legacy = false) {
+      return {
+        legacy,
+        phase: 0,
+        cut: 0,
+        train: 2100,
+        spare: false,
+        step: 0,
+        log: [],
+        retreated: 0,
+      };
+    }
+    let ops = freshOps();
+    const hasPilot = (p, k) => p.pilots.some((a) => a.key === k);
+    function pilotInfo(i, profile = crew) {
+      if (i < 3) return pilots[i];
+      const [name, frame, model, , , , , finisher] =
+        recruits[profile.pilots[i].key];
+      return { name, frame, finisher, skills: pilots[model % 3].skills };
+    }
+    function enroll(profile, k, rank) {
+      if (!hasPilot(profile, k))
+        profile.pilots.push({
+          key: k,
+          xp: 100 * Math.min(98, rank),
+          mods: [0, 0, 0, 0],
+        });
+    }
+    function squad(profile, n) {
+      profile.story ??= {};
+      if (n >= 12)
+        for (const k of ["wing", "guard", "flash"])
+          if (profile.pilots.length < 6) enroll(profile, k, n + 4);
+    }
+    function extraUnit(i, profile) {
+      const p = profile.pilots[i],
+        rank = pilotLevel(p) - 1;
+      const [pilot, name, model, , , close, far, ultimate, hp, m, d] =
+        recruits[p.key];
+      const [h, e, a, f] = p.mods,
+        power = rank * 18 + f * 40,
+        energy = 60 + e * 15,
+        sp = 40 + Math.min(60, rank * 2);
+      const max = hp + rank * 90 + h * 180;
+      const w = [
+        { n: close, p: (hp >= 1650 ? 625 : 505) + power, min: 1, d: 1, c: 0 },
+        {
+          n: far,
+          p: (d >= 5 ? 565 : 470) + power,
+          min: d >= 5 ? 2 : 1,
+          d,
+          c: 15,
+        },
+      ];
+      if (rank >= 4)
+        w.push({
+          n: ultimate,
+          p: (hp >= 1650 ? 970 : 840) + power,
+          min: 1,
+          d: ultimate === "烈焰斩" ? 2 : d,
+          c: 35,
+        });
+      return {
+        i,
+        skin: p.key,
+        model,
+        pilot,
+        name,
+        x: 0,
+        y: 0,
+        max,
+        hp: max,
+        m,
+        bad: false,
+        w,
+        en: energy,
+        enMax: energy,
+        sp,
+        spMax: sp,
+        armor: a * 25,
+        effects: {},
+      };
+    }
+    function crewUnit(i) {
+      return units.find((u) => !u.bad && !u.npc && u.i === i);
+    }
+    function operations(n = level, state = ops) {
+      return state.legacy ? null : contacts[n + 1];
+    }
+    function bossTarget(u, ch = stage) {
+      return u.bad && (ch.core ? u.core : [4, 7].includes(u.i));
+    }
+    function landing(ch, occupied, x, y) {
+      let best,
+        score = Infinity;
+      for (let b = 0; b < 10; b++)
+        for (let a = 0; a < 16; a++) {
+          const d = Math.abs(a - x) + Math.abs(b - y);
+          if (
+            d < score &&
+            !"w~h".includes(ch.map[b][a]) &&
+            !occupied.some((q) => q.hp && q.x === a && q.y === b)
+          ) {
+            best = { x: a, y: b };
+            score = d;
+          }
+        }
+      return best;
+    }
+    function configureBoss(u, ch, state) {
+      if (ch.abyss) {
+        const drained = state.cut === 3;
+        Object.assign(u, {
+          name: drained ? "深渊·断能" : "深渊",
+          pilot: "无名指令",
+          model: 7,
+          skin: "abyss",
+          max: 18000,
+          m: drained ? 3 : 8,
+          armor: drained ? 0 : 320,
+        });
+        u.w = [
+          { n: "震荡锤", p: drained ? 630 : 1690, c: 0, min: 1, d: 1 },
+          {
+            n: "湮灭炮",
+            p: drained ? 450 : 1180,
+            c: 0,
+            min: 1,
+            d: drained ? 4 : 10,
+          },
+        ];
+      } else if (ch.finale) {
+        const [name, model, max, p, d, close, far] = formsOfCore[state.phase];
+        Object.assign(u, {
+          name,
+          model,
+          max,
+          skin: "core" + state.phase,
+          pilot: "中枢",
+          m: 2 + state.phase,
+          armor: 100,
+        });
+        u.w = [
+          { n: close, p: p + 300, c: 0, min: 1, d: 1 },
+          { n: far, p, c: 0, min: 1, d },
+        ];
+      }
+      u.hp = u.max;
+    }
+    function deploy(n = level, profile = crew, state = freshOps()) {
+      const ch = chapters[n],
+        roster = basicDeploy(n, profile, state.legacy ? [] : ch.waves || []);
+      if (state.legacy) return roster;
+      const contact = operations(n, state),
+        offset = ch.allies.length;
+      // Late formations assume at least six pilots. 15 and the final arc are difficulty spikes.
+      const threat =
+        n < 6
+          ? 0
+          : n < 12
+            ? (n - 5) * 0.095
+            : 0.54 + (n - 12) * 0.054 + (n === 14 ? 0.48 : n >= 20 ? 0.21 : 0);
+
+      for (let j = offset; j < roster.length; j++) {
+        const u = roster[j],
+          k = j - offset;
+        u.spawn = ch.waves?.[k - ch.foes.length]?.[0] || 1;
+        u.hp = u.max = Math.round(u.max * (1 + threat));
+        for (const w of u.w) w.p = Math.round(w.p * (1 + threat * 1.25));
+        if (state.early?.includes(j)) u.spawn = 1;
+        if (u.spawn > 1) u.hp = 0;
+        if (
+          contact?.foe === k &&
+          !hasPilot(profile, contact.key) &&
+          !profile.story?.["lost_" + contact.key] &&
+          !(contact.key === "ally" && profile.story?.ally)
+        ) {
+          const [pilot, name, model] = recruits[contact.key];
+          Object.assign(u, {
+            candidate: contact.key,
+            pilot,
+            name,
+            model,
+            skin: contact.key,
+          });
+        }
+        if (contact?.guards?.includes(k)) u.guard = true;
+        if (u.i === 7 && (ch.core || ch.abyss)) {
+          u.core = true;
+          configureBoss(u, ch, state);
+        }
+      }
+      for (let i = 3; i < profile.pilots.length; i++) {
+        if (i >= ch.limit) break;
+        const u = extraUnit(i, profile);
+        Object.assign(u, landing(ch, roster, ...ch.base));
+        if (
+          ch.finale &&
+          ["snow", "thunder", "echo", "knight", "dawn"].includes(u.skin)
+        ) {
+          u.spawn = 2;
+          u.hp = 0;
+        }
+        roster.push(u);
+      }
+      return roster;
+    }
+    function logEvent(text) {
+      ops.log.push(text);
+      if (ops.log.length > 12) ops.log.shift();
+      $("reward").textContent = text;
+    }
+    function eligible(v) {
+      const a = operations();
+      if (!a || !v?.hp || v.candidate !== a.key) return false;
+      if (level === 3 && v.hp * 5 >= v.max * 2) return false;
+      if (level === 9 && !crew.story.link) return false;
+      if (level === 10 && round > 5) return false;
+      if (
+        level === 18 &&
+        !(hasPilot(crew, "snow") && hasPilot(crew, "echo") && crew.story.train)
+      )
+        return false;
+      return !team(true).some((q) => q.guard);
+    }
+    function contactUnit() {
+      return team(true).find((u) => u.candidate);
+    }
+    function persuade() {
+      const a = operations(),
+        v = contactUnit(),
+        u = active;
+      if (
+        !a ||
+        !v ||
+        u.bad ||
+        u.used ||
+        u.i !== a.who ||
+        dist(u, v) !== 1 ||
+        busy ||
+        modal ||
+        done
+      )
+        return;
+      if (!eligible(v)) {
+        say(v.pilot, "现在还不能停火。" + a.note + "。");
+        return;
+      }
+      const spot = pos(v);
+      ops.handled = true;
+      v.withdrawn = true;
+      v.hp = 0;
+      ops.retreated++;
+      if (level === 7) {
+        crew.story.link = true;
+      } else if (a.key === "ally") {
+        crew.story.ally = true;
+        ops.support = true;
+      } else {
+        enroll(
+          crew,
+          a.key,
+          Math.max(level + 2, Math.floor(crew.pilots[0].xp / 100) - 2),
+        );
+        const joined = extraUnit(crew.pilots.length - 1, crew);
+        units.push(Object.assign(joined, spot));
+      }
+      started = true;
+      ops.spare = false;
+      logEvent(
+        v.pilot +
+          (level === 7
+            ? " 已撤离，冰港再会"
+            : a.key === "ally"
+              ? " 转入自动支援"
+              : " 已加入我军"),
+      );
+      finish();
+      if (!done && !busy) say(v.pilot, a.line);
+    }
+    function towerIndex(u) {
+      return (
+        stage.towers?.findIndex(
+          ([x, y], i) => !(ops.cut & (1 << i)) && u.x === x && u.y === y,
+        ) ?? -1
+      );
+    }
+    function cutPower() {
+      const idx = towerIndex(active),
+        core = team(true).find((u) => u.core);
+      if (idx < 0 || !core || busy || done || active.bad || active.used) return;
+      ops.cut |= 1 << idx;
+      const hp = core.hp;
+      configureBoss(core, stage, ops);
+      core.hp = hp;
+      logEvent(
+        ops.cut === 3
+          ? "供能中断，深渊失去装甲与二次行动"
+          : "第一座供能塔离线，深渊无法再生",
+      );
+      finish();
+    }
+    function pending(ch = stage, turn = round, state = ops) {
+      return !state.legacy && ch.waves?.some(([r]) => r > turn);
+    }
+    function spawnWave() {
+      const group = units.filter((u) => u.spawn === round);
+      for (const u of group) {
+        Object.assign(u, landing(stage, units, u.x, u.y));
+        u.hp = u.max;
+      }
+      if (group.length)
+        logEvent(
+          "第 " +
+            round +
+            " 回合 · " +
+            (group[0].bad ? "敌方" : "我方") +
+            "增援 " +
+            group.length +
+            " 台",
+        );
+    }
+    function recordLosses() {
+      if (ops.handled) return;
+      for (const u of units) {
+        if (!u.candidate || u.hp || u.withdrawn) continue;
+        ops.handled = true;
+        crew.story["lost_" + u.candidate] = true;
+        logEvent(u.pilot + " 已阵亡，本条战役线无法再招募");
+        u.withdrawn = true;
+      }
+    }
+    function ending(p) {
+      const count = ["snow", "thunder", "echo", "knight", "dawn"].filter((k) =>
+        hasPilot(p, k),
+      ).length;
+      if (count === 5 && p.story.abyss && p.story.ally)
+        return "真结局 · 群星归航。伊芙用深渊的密钥唤醒所有驾驶舱。沈岚清点返航灯，没有一盏熄灭。";
+      if (count >= 2)
+        return "同盟结局 · 两岸灯火。曾经交战的驾驶员共同签署停火书，列车重新开过双河。";
+      return "普通结局 · 钢铁黎明。中枢停止运转，三名驾驶员守着港口，等来第一班列车。";
+    }
     // The hangar holds the last settled roster. A sortie works on its own copy.
     const clone = (data) => JSON.parse(JSON.stringify(data));
     const pilots = [
@@ -1624,7 +2852,20 @@
         c &&
         bounded(c.cash, Number.MAX_SAFE_INTEGER) &&
         Array.isArray(c.pilots) &&
-        c.pilots.length === 3 &&
+        c.pilots.length >= 3 &&
+        c.pilots.length <= 12 &&
+        (c.story === undefined ||
+          (c.story &&
+            !Array.isArray(c.story) &&
+            typeof c.story === "object" &&
+            Object.values(c.story).every((b) => typeof b === "boolean"))) &&
+        c.pilots
+          .slice(3)
+          .every(
+            (p) => p && Object.hasOwn(recruits, p.key) && p.key !== "ally",
+          ) &&
+        new Set(c.pilots.slice(3).map((p) => p.key)).size ===
+          c.pilots.length - 3 &&
         c.pilots.every(
           (p) =>
             p &&
@@ -1647,20 +2888,22 @@
         start = pilot.xp;
       pilot.xp = Math.min(9800, start + add);
       const lv = pilotLevel(pilot);
-      let note = pilots[i].name + "　EXP +" + (pilot.xp - start);
+      let note = pilotInfo(i).name + "　EXP +" + (pilot.xp - start);
       if (lv > before) {
-        const u = units[i],
-          fresh = deploy(level, crew)[i];
+        const u = crewUnit(i);
+        if (!u) return note;
+        const fresh =
+          i < 3 ? basicDeploy(level, crew, [])[i] : extraUnit(i, crew);
         if (u.hp) u.hp += fresh.max - u.max;
         u.sp += fresh.spMax - u.spMax;
         u.max = fresh.max;
         u.spMax = fresh.spMax;
         u.w = fresh.w;
         note += "　↑ Lv." + lv;
-        for (const [j, required] of pilots[i].skills.entries())
+        for (const [j, required] of pilotInfo(i).skills.entries())
           if (before < required && required <= lv)
             note += "　习得" + arts[j][1];
-        if (before < 5 && lv >= 5) note += "　解锁" + pilots[i].finisher;
+        if (before < 5 && lv >= 5) note += "　解锁" + pilotInfo(i).finisher;
       }
       return note;
     }
@@ -1682,10 +2925,10 @@
       crew.cash += bonus;
       const earned = crew.cash - home.cash;
       const rows = crew.pilots.map((p, i) => {
-        const old = home.pilots[i];
+        const old = home.pilots[i] || { xp: p.xp };
         levelUp(i, 25);
         return (
-          pilots[i].name +
+          pilotInfo(i).name +
           "　Lv." +
           pilotLevel(old) +
           " → " +
@@ -1693,13 +2936,13 @@
           "　EXP +" +
           (p.xp - old.xp) +
           (pilotLevel(old) < 5 && pilotLevel(p) >= 5
-            ? "　解锁" + pilots[i].finisher
+            ? "　解锁" + pilotInfo(i).finisher
             : "") +
           arts
             .filter(
               (a, j) =>
-                pilotLevel(old) < pilots[i].skills[j] &&
-                pilotLevel(p) >= pilots[i].skills[j],
+                pilotLevel(old) < pilotInfo(i).skills[j] &&
+                pilotLevel(p) >= pilotInfo(i).skills[j],
             )
             .map((a) => "　" + a[1])
             .join("")
@@ -1794,7 +3037,19 @@
         ? "可自由选关。浏览器记录上次选择和最佳回合数，刷新会接续自动档。"
         : "本地存储不可用，本次成绩仅在当前页面保留。";
       $("missions").showModal();
+      $("list").children[level].scrollIntoView({ block: "nearest" });
     }
+    $("newCampaign").onclick = () => {
+      if (
+        !confirm(
+          "从第 1 话开始新战役？当前队伍、资金、改造、剧情和自动档将重置。手动存档和各话最佳回合数会保留。",
+        )
+      )
+        return;
+      $("missions").close();
+      home = newTeam();
+      launch(0);
+    };
     $("levels").onclick = list;
     $("exitList").onclick = () => $("missions").close();
     const names = {
@@ -2445,8 +3700,17 @@
       ["#fff6bb", "#ffb932", "#b0411b", "#ff294f"],
     ];
     function robot(c, u, x, y, flip = false, action = null) {
-      const id = u.i,
-        [hi, mid, lo, accent] = paint[id],
+      const id = u.model ?? u.i,
+        skin = recruits[u.skin],
+        tone =
+          u.skin === "abyss"
+            ? ["#1fd5ff", "#291956"]
+            : u.skin?.startsWith("core")
+              ? formsOfCore[Number(u.skin.slice(-1))].slice(-2)
+              : skin?.slice(3, 5),
+        [hi, mid, lo, accent] = tone
+          ? ["#f6ffff", ...tone, u.bad ? "#ff4064" : "#74ffff"]
+          : paint[id],
         edge = "#081229",
         steel = "#394963",
         joint = "#17253d",
@@ -2527,6 +3791,13 @@
         o("#06112e60", 0.5, 11.4, 13.4, 2.45);
         o("#08143183", 0, 11.2, 9.4, 1.42);
       }
+      if (tone)
+        pair((s) => {
+          const span = u.core ? 14 : 12;
+          p(lo, [5, -1, 11, -span, 15, -span + 2, 12, -3, 15, 7, 7, 3]);
+          f(mid, 8, -3, 12, -span + 1, 14, -span + 2, 10, -3);
+          l(accent, 0.67, 11, -5, 13, -span + 3);
+        });
       switch (id) {
         case 0: // 苍隼 · split vanes, beak mask and a port-side shield
           pair(() => {
@@ -2884,6 +4155,15 @@
           optic(0, -5, 2.08);
           break;
       }
+      if (tone) {
+        p(lo, [-3, 0, 0, -1, 3, 0, 0, 4], 0.42);
+        f(accent, -1.6, 0.36, 0, -0.15, 1.6, 0.36, 0, 2.6);
+        if (u.core)
+          pair(() => {
+            p(mid, [4, -8, 11, -14, 8, -6]);
+            f(hi, 6, -8, 10, -13, 8, -8);
+          });
+      }
       c.restore();
     }
     function portrait() {
@@ -2923,7 +4203,7 @@
       t: ["铁壁", "重装兵", 1460, 2, "撞击", 510, "榴弹", 270, 2, 6],
       z: ["天穹", "主机", 3950, 2, "震荡锤", 680, "湮灭炮", 510, 4, 7],
     };
-    function deploy(chapterIndex = level, profile = crew) {
+    function basicDeploy(chapterIndex, profile, waves) {
       const chapter = chapters[chapterIndex];
       let roster = [
         ["苍隼", "陆遥", 1600, 5, "光束剑", 620, "脉冲枪", 480, 3, 0],
@@ -2933,8 +4213,9 @@
       return [
         ...chapter.allies.map(([x, y], i) => [x, y, ...roster[i]]),
         ...chapter.foes.map(([id, x, y]) => [x, y, ...specs[id]]),
+        ...waves.map(([, id, x, y]) => [x, y, ...specs[id]]),
       ].map(([x, y, name, pilot, hp, m, n, p, l, q, d, i]) => {
-        const training = profile.pilots[i],
+        const training = i < 3 ? profile.pilots[i] : null,
           boost = training ? pilotLevel(training) - 1 : 0;
         const [h, e, a, f] = training ? training.mods : [0, 0, 0, 0];
         hp += boost * 90 + h * 180;
@@ -2969,7 +4250,7 @@
             ...(boost >= 4
               ? [
                   {
-                    n: pilots[i].finisher,
+                    n: pilotInfo(i).finisher,
                     p: [920, 790, 980][i] + power,
                     min: [1, 1, 2][i],
                     d: [2, 4, 5][i],
@@ -3488,7 +4769,7 @@
     }
     function blocked(u, j) {
       const [key, name, cost] = arts[j],
-        required = pilots[u.i].skills[j];
+        required = pilotInfo(u.i).skills[j];
       if (pilotLevel(crew.pilots[u.i]) < required)
         return "Lv." + required + " 解锁";
       if (u.effects[key]) return "已生效";
@@ -3571,7 +4852,7 @@
       return parts[j][3] * (1 + crew.pilots[i].mods[j]);
     }
     function buy(i, j) {
-      if (!mayBuy() || !pilots[i] || !parts[j]) return false;
+      if (!mayBuy() || !crew.pilots[i] || !parts[j]) return false;
       const p = crew.pilots[i],
         fee = price(i, j);
       if (p.mods[j] >= 5 || crew.cash < fee) return false;
@@ -3579,8 +4860,9 @@
       p.mods[j]++;
       home = clone(crew);
       save();
-      const fresh = deploy(level, crew)[i],
-        u = units[i];
+      const fresh =
+          i < 3 ? basicDeploy(level, crew, [])[i] : extraUnit(i, crew),
+        u = crewUnit(i) || fresh;
       if (u.hp) u.hp += fresh.max - u.max;
       u.en += fresh.enMax - u.enMax;
       Object.assign(u, {
@@ -3594,11 +4876,12 @@
       return true;
     }
     function hangar(i = active.bad ? 0 : active.i, feedback = "") {
-      const u = units[i],
+      const u = crewUnit(i) || extraUnit(i, crew),
         p = crew.pilots[i],
         lv = pilotLevel(p);
       $("wallet").textContent = crew.cash.toLocaleString("zh-CN") + " G";
-      $("frames").innerHTML = pilots
+      $("frames").innerHTML = crew.pilots
+        .map((_, j) => pilotInfo(j))
         .map(
           ({ name, frame }, j) =>
             '<button class="' +
@@ -3627,14 +4910,16 @@
         u.spMax +
         "</p><small>" +
         (lv < 5
-          ? "Lv.5 解锁「" + pilots[i].finisher + "」"
-          : "已解锁「" + pilots[i].finisher + "」") +
+          ? "Lv.5 解锁「" + pilotInfo(i).finisher + "」"
+          : "已解锁「" + pilotInfo(i).finisher + "」") +
         "</small>";
       $("skills").textContent = arts
         .map(
           (a, j) =>
             a[1] +
-            (lv >= pilots[i].skills[j] ? " ✓" : " Lv." + pilots[i].skills[j]),
+            (lv >= pilotInfo(i).skills[j]
+              ? " ✓"
+              : " Lv." + pilotInfo(i).skills[j]),
         )
         .join("　");
       const values = [u.max, u.enMax, u.armor, u.w[0].p];
@@ -3714,7 +4999,8 @@
     const slotKey = (id) => "steel-front-battle-v1-" + id;
     function snapshot(enemyFrom = null) {
       const state = {
-        version: 2,
+        version: 3,
+        ops: clone(ops),
         home: clone(home),
         crew: clone(crew),
         started,
@@ -3752,7 +5038,7 @@
       const int = (x, max) => Number.isSafeInteger(x) && x >= 0 && x <= max;
       if (
         !s ||
-        ![1, 2].includes(s.version) ||
+        ![1, 2, 3].includes(s.version) ||
         !int(s.level, chapters.length - 1) ||
         !int(s.time, 8640000000000000) ||
         !int(s.round, Number.MAX_SAFE_INTEGER) ||
@@ -3760,14 +5046,50 @@
       )
         return false;
       if (
-        s.version === 2 &&
+        s.version >= 2 &&
         (!validTeam(s.home) ||
           !validTeam(s.crew) ||
           typeof s.started !== "boolean")
       )
         return false;
       const chapter = chapters[s.level],
-        roster = deploy(s.level, s.version === 1 ? newTeam(s.level) : s.crew);
+        state = s.version < 3 ? freshOps(true) : s.ops;
+      if (
+        !state ||
+        typeof state.legacy !== "boolean" ||
+        ["support", "aided", "handled"].some(
+          (k) => state[k] !== undefined && typeof state[k] !== "boolean",
+        ) ||
+        (s.version === 3 &&
+          !state.legacy &&
+          s.level >= 12 &&
+          s.crew.pilots.length < 6) ||
+        (state.legacy && s.level >= 12) ||
+        (state.early !== undefined &&
+          (!chapter.finale ||
+            !Array.isArray(state.early) ||
+            state.early.some(
+              (j) =>
+                !int(j, chapter.foes.length + chapter.waves.length + 2) ||
+                j < chapter.foes.length + 3,
+            ))) ||
+        !int(state.phase, chapter.finale ? 2 : 0) ||
+        !int(state.cut, chapter.abyss ? 3 : 0) ||
+        !int(state.train, 2100) ||
+        !int(state.step, 1) ||
+        !int(state.retreated, 1) ||
+        typeof state.spare !== "boolean" ||
+        !Array.isArray(state.log) ||
+        state.log.length > 12 ||
+        !state.log.every((t) => typeof t === "string" && t.length <= 150) ||
+        (chapter.escort && !state.train)
+      )
+        return false;
+      const roster = deploy(
+        s.level,
+        s.version === 1 ? newTeam(s.level) : s.crew,
+        state,
+      );
       if (chapter.hold && s.round > chapter.hold) return false;
       const inside = (p) => p && int(p.x, 15) && int(p.y, 9);
       const walkable = (p) =>
@@ -3778,9 +5100,10 @@
       for (const [j, u] of s.units.entries()) {
         if (
           !walkable(u) ||
+          (u.hp && roster[j].spawn > s.round) ||
           !int(u.hp, roster[j].max) ||
           !int(u.en, roster[j].enMax) ||
-          (s.version === 2 &&
+          (s.version >= 2 &&
             (!int(u.sp, roster[j].spMax) ||
               !u.effects ||
               typeof u.effects !== "object" ||
@@ -3808,8 +5131,11 @@
       const living = roster.filter((u, j) => s.units[j].hp);
       if (
         !living.some((u) => !u.bad) ||
-        (!chapter.target && !living.some((u) => u.bad)) ||
-        (chapter.boss && !living.some((u) => [4, 7].includes(u.i)))
+        (!chapter.target &&
+          !chapter.escort &&
+          !pending(chapter, s.round, state) &&
+          !living.some((u) => u.bad)) ||
+        (chapter.boss && !living.some((u) => bossTarget(u, chapter)))
       )
         return false;
       if (s.enemyFrom !== null)
@@ -3822,7 +5148,7 @@
         !p ||
         !int(p.selected, roster.length - 1) ||
         !inside(p.cur) ||
-        !int(p.index, 3) ||
+        !int(p.index, 6) ||
         !["unit", "browse", "move", "weapon", "aim", "confirm"].includes(p.mode)
       )
         return false;
@@ -3840,7 +5166,7 @@
         (!walkable(p.origin) ||
           ["move", "browse"].includes(p.mode) ||
           dist(p.origin, u) >
-            selected.m + (s.version === 2 && u.effects.speed ? 3 : 0) ||
+            selected.m + (s.version >= 2 && u.effects.speed ? 3 : 0) ||
           (dist(p.origin, u) && occupied.has(key(p.origin))))
       )
         return false;
@@ -3909,7 +5235,10 @@
       level = s.level;
       // Legacy saves scaled by chapter. Equivalent XP preserves their maximum HP and base power.
       home = s.version === 1 ? newTeam(level) : clone(s.home);
-      prepareStage(s.version === 1 ? home : s.crew);
+      prepareStage(
+        s.version === 1 ? home : s.crew,
+        s.version < 3 ? freshOps(true) : s.ops,
+      );
       started =
         s.version === 1
           ? s.round > 1 || s.enemyFrom !== null || s.units.some((u) => u.used)
@@ -3922,7 +5251,7 @@
           en,
           used,
           sp: sp ?? units[i].sp,
-          effects: s.version === 2 ? { ...effects } : {},
+          effects: s.version >= 2 ? { ...effects } : {},
         }),
       );
       round = s.round;
@@ -4004,9 +5333,14 @@
         if (data) {
           let detail = document.createElement("small");
           const alive = data.units.filter((u) => u.hp).length;
-          const allies = data.units
-            .slice(0, chapters[data.level].allies.length)
-            .filter((u) => u.hp);
+          const enemies =
+            chapters[data.level].foes.length +
+            (data.ops && !data.ops.legacy
+              ? chapters[data.level].waves?.length || 0
+              : 0);
+          const allies = data.units.filter(
+            (u, i) => u.hp && (i < 3 || i >= 3 + enemies),
+          );
           const status = data.player
             ? "我方可行动 " +
               allies.filter((u) => !u.used).length +
@@ -4094,8 +5428,12 @@
     $("archiveBtn").onclick = openArchive;
     $("closeArchive").onclick = () => archive.close();
     $("cancelSlot").onclick = () => showSlots();
-    function prepareStage(profile = home) {
+    function prepareStage(profile = home, state = freshOps()) {
+      ops = clone(state);
       crew = clone(profile);
+      if (!ops.legacy) squad(crew, level);
+      if (level === 14 && crew.story?.ally) ops.support = true;
+      crew.story ??= {};
       started = victorious = false;
       $("reward").textContent = "";
       stage = chapters[level];
@@ -4105,7 +5443,7 @@
         paintMap();
         painted = level;
       }
-      units = deploy();
+      units = deploy(level, crew, ops);
       $("chapter").innerHTML =
         "<b>第 " + number(level) + " 话</b>　" + stage.name;
       document.title = "钢铁战线 · " + stage.name;
@@ -4121,6 +5459,14 @@
       clearCheckpoint();
       select(units[0]);
       say("陆遥  /  苍隼", stage.brief);
+      if (stage.finale)
+        logEvent(
+          hasPilot(crew, "dawn")
+            ? "伊芙：锁定中枢频率！第二回合我带队入场。"
+            : crew.story.ally
+              ? "沈岚：西线交给我，你们直取中枢。"
+              : "中枢有三层装甲，注意形态转换。",
+        );
     }
     function select(u) {
       active = u;
@@ -4164,13 +5510,16 @@
       if (!w || v.effects.dodge) return 0;
       const terrainFactor =
         { f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1;
-      return Math.max(
+      const amount = Math.max(
         1,
         Math.round(
           (w.p * (attacker?.effects.heat ? 2 : 1) * terrainFactor - v.armor) *
             (v.effects.wall ? 0.5 : 1),
         ),
       );
+      return ops.spare && v.candidate
+        ? Math.min(Math.max(0, v.hp - 1), amount)
+        : amount;
     }
     function draw() {
       C.drawImage(bg, 0, 0, 512, 320);
@@ -4203,6 +5552,7 @@
             }
         });
       }
+      drawObjective();
       if (stage.target) {
         let [x, y] = stage.target;
         C.save();
@@ -4230,7 +5580,14 @@
             C.fillText(!dist(u, base) ? "H" : "◆", x + 1.5, y + 8);
             C.restore();
           }
-          if (stage.boss && [4, 7].includes(u.i)) {
+          if (u.candidate || u.guard)
+            marker(
+              u.x,
+              u.y,
+              u.guard ? "卫" : "谈",
+              u.guard ? "#9e3860" : "#006760",
+            );
+          if ((stage.boss && bossTarget(u)) || u.core) {
             shape(C, gold, [x, y, x + 10, y, x, y + 10], ink, 1);
           }
           C.globalAlpha = 1;
@@ -4244,6 +5601,7 @@
             u.used ? "#bbb" : u.bad ? "#ff4741" : "#52eaff",
           );
         }
+      if (stage.escort) marker(escortPos().x, 5, "车", "#007361");
       for (let a of [-1, 1])
         for (let b of [-1, 1]) {
           let x = cur.x * 32 + 16 + a * 15,
@@ -4320,6 +5678,7 @@
         "%</small>";
       $("count").textContent =
         "我军 × " + team(false).length + "　 /　 敌军 × " + team(true).length;
+      updateIntel();
       $("watch").disabled = busy;
       $("archiveBtn").disabled = $("levels").disabled =
         busy || (!done && !!modal);
@@ -4345,6 +5704,10 @@
           });
           add("待机", finish);
           add("精神", openSpirit);
+          const contact = contactUnit();
+          if (contact && operations()?.who === u.i && dist(u, contact) === 1)
+            add("★ 劝降 · " + contact.pilot, persuade);
+          if (towerIndex(u) >= 0) add("◆ 断能", cutPower);
         } else if (mode === "weapon")
           for (let w of u.w)
             add(
@@ -4389,6 +5752,7 @@
         .map(
           ([s], i) =>
             '<button class="' +
+            (/^[★◆]/.test(s) ? "event " : "") +
             (i === index && ["unit", "weapon", "confirm"].includes(mode)
               ? "sel"
               : "") +
@@ -4486,6 +5850,8 @@
       }
       if (v) {
         select(v);
+        if (v.candidate)
+          return say(v.pilot, operations().note + "。开启「留手」可避免误杀。");
         say(
           v.pilot,
           v.bad
@@ -5724,7 +7090,7 @@
         this.heat = heat;
         this.counter = counter;
         [this.hit, this.color, this.move] = shots[w.n];
-        this.special = w.c === 35 || u.i === 7;
+        this.special = w.c === 35 || (u.model ?? u.i) === 7;
         this.duration =
           this.hit + (this.special ? 880 : 625) + (v.hp ? 0 : 290);
       }
@@ -5866,7 +7232,8 @@
         c.globalAlpha *= clamp(alpha);
         c.translate(x, y);
         c.rotate(angle);
-        const size = u.i === 7 ? 6.65 : u.i === 6 ? 6.3 : 5.85;
+        const model = u.model ?? u.i,
+          size = model === 7 ? 6.65 : model === 6 ? 6.3 : 5.85;
         c.scale(size, size);
         robot(c, u, -16, -15, u === this.v, action);
         c.restore();
@@ -6986,10 +8353,13 @@
       try {
         await strike(u, v, w);
         let r = best(v, u);
-        const counter = v.hp && r;
+        const counter = !u.npc && v.hp && r;
         if (counter) await strike(v, u, r, true);
-        if (!u.bad) battleReward(u, v);
-        else if (counter) battleReward(v, u);
+        resolveDeaths();
+        if (!u.npc) {
+          if (!u.bad) battleReward(u, v);
+          else if (counter) battleReward(v, u);
+        }
       } finally {
         battleMusic(false);
       }
@@ -7006,20 +8376,40 @@
     }
     function check(endRound = false, arrival = false) {
       if (done) return true;
-      let loss = at(base)?.bad || !team(false).length;
-      let win =
+      const loss =
+        at(base)?.bad ||
+        !team(false).length ||
+        (stage.escort && !ops.train) ||
+        (endRound && stage.deadline && round >= stage.deadline);
+      const win =
         !loss &&
-        (stage.target
-          ? arrival
-          : stage.boss
-            ? !team(true).some((u) => [4, 7].includes(u.i))
-            : !team(true).length ||
-              (stage.hold && endRound && round >= stage.hold));
+        (stage.abyss
+          ? !team(true).some((u) => u.core) || (endRound && round >= 8)
+          : stage.escort
+            ? endRound && round >= 6
+            : stage.target
+              ? arrival
+              : stage.boss
+                ? !team(true).some((u) => bossTarget(u))
+                : (!team(true).length && !pending()) ||
+                  (stage.hold && endRound && round >= stage.hold));
       if (!win && !loss) return false;
       done = true;
       clearCheckpoint();
       busy = false;
       victorious = !!win;
+      if (win && stage.abyss && !ops.cut && !team(true).some((u) => u.core)) {
+        crew.cash += 15000;
+        crew.story.abyss = true;
+        enroll(crew, "tide", 30);
+      }
+      if (win && level === 13) crew.story.train = true;
+      if (win && stage.abyss && team(true).some((u) => u.core)) {
+        const u = team(true).find((u) => u.core);
+        u.hp = 0;
+        ops.retreated++;
+        logEvent("深渊撤离，海沟守住了。");
+      }
       let payout = win
         ? victoryRewards()
         : "<br>本话未结算，重试将恢复出击前的队伍。";
@@ -7029,10 +8419,22 @@
       }
       let last = level === chapters.length - 1;
       let msg = win
-        ? stage.end
+        ? stage.finale
+          ? ending(crew)
+          : stage.abyss
+            ? ops.retreated
+              ? "第八回合结束，深渊撤离。"
+              : ops.cut
+                ? "供能塔离线，深渊沉没。"
+                : "完整击破深渊！安澜与深潜者入队，额外奖励 15000 G。"
+            : stage.end
         : at(base)?.bad
           ? "敌军占领了基地。"
-          : "我军已全灭。";
+          : !team(false).length
+            ? "我军已全灭。"
+            : stage.escort
+              ? "护送车辆被摧毁。"
+              : "未在限期内突围。";
       say("作战司令部", msg);
       box(
         win ? (last ? "终章胜利" : "作战胜利") : "作战失败",
@@ -7040,7 +8442,9 @@
           "<br>用时 " +
           round +
           " 回合　击破 " +
-          (stage.foes.length - team(true).length) +
+          (units.filter((u) => u.bad && !u.hp && (u.spawn ?? 1) <= round)
+            .length -
+            ops.retreated) +
           " 台<br>战役进度 " +
           Object.keys(records).length +
           " / " +
@@ -7087,63 +8491,98 @@
       render();
       checkpoint(from);
       await wait(550);
+      if (from === stage.allies.length && !ops.aided) {
+        await airSupport();
+        ops.aided = true;
+        if (check()) return;
+        checkpoint(from);
+      }
       // Resume by original roster index, even when earlier enemies were destroyed.
       for (let i = from; i < units.length; i++) {
         let u = units[i];
-        if (!u.hp) continue;
-        active = u;
-        cur = pos(u);
-        render();
-        await wait(220);
-        let all = [...paths(u, 100).values()],
-          goal = all.find((p) => !dist(p, base));
-        let options = all.filter((p) => p.cost <= u.m);
-        let preferred = options.find((p) => !dist(p, base)),
-          victim;
-        if (!preferred) {
-          let attacks = options
-            .flatMap((p) =>
-              team(false).map((v) => ({
-                p,
-                v,
-                w: best({ ...u, ...pos(p) }, v),
-              })),
-            )
-            .filter((a) => a.w);
-          attacks.sort(
-            (a, b) =>
-              damage(b.v, b.w) - damage(a.v, a.w) ||
-              dist(a.p, base) - dist(b.p, base),
-          );
-          if (attacks.length) {
-            preferred = attacks[0].p;
-            victim = attacks[0].v;
-          } else if (goal) {
-            preferred = options
-              .filter((p) => goal.path.some((q) => !dist(q, p)))
-              .pop();
-          } else
-            preferred = options.sort(
-              (a, b) => dist(a, base) - dist(b, base),
-            )[0];
-        }
-        for (let q of preferred?.path || []) {
-          Object.assign(u, q);
+        if (!u.hp || !u.bad) continue;
+        const moves =
+          (u.core &&
+            ((stage.abyss && ops.cut !== 3) ||
+              (stage.finale && ops.phase === 2))) ||
+          (level === 14 && u.spawn === 1 && [4, 7].includes(u.i))
+            ? 2
+            : 1;
+        for (let step = ops.step; step < moves && u.hp; step++) {
+          active = u;
           cur = pos(u);
-          draw();
-          await wait(100);
-        }
-        render();
-        if (check()) return;
-        if (victim) {
-          await fight(u, victim, best(u, victim));
+          render();
+          await wait(220);
+          let all = [...paths(u, 100).values()],
+            goal = all.find((p) => !dist(p, base));
+          let options = all.filter((p) => p.cost <= u.m);
+          // Deep Abyss pins the squad at range instead of ending turn one by
+          // rushing straight through the player line to capture headquarters.
+          const sniper = u.core && stage.abyss && ops.cut !== 3;
+          if (sniper) options = options.filter((p) => dist(p, base) > 0);
+          let preferred = options.find((p) => !dist(p, base)),
+            victim;
+          if (!preferred) {
+            let attacks = options
+              .flatMap((p) =>
+                team(false).map((v) => ({
+                  p,
+                  v,
+                  w: best({ ...u, ...pos(p) }, v),
+                })),
+              )
+              .filter((a) => a.w);
+            attacks.sort(
+              (a, b) =>
+                (sniper
+                  ? (best(a.v, a.p) ? 1 : 0) - (best(b.v, b.p) ? 1 : 0) ||
+                    a.p.cost - b.p.cost
+                  : 0) ||
+                damage(b.v, b.w) - damage(a.v, a.w) ||
+                dist(a.p, base) - dist(b.p, base),
+            );
+            if (attacks.length) {
+              preferred = attacks[0].p;
+              victim = attacks[0].v;
+            } else if (goal) {
+              preferred = options
+                .filter((p) => goal.path.some((q) => !dist(q, p)))
+                .pop();
+            } else
+              preferred = options.sort(
+                (a, b) => dist(a, base) - dist(b, base),
+              )[0];
+          }
+          for (let q of preferred?.path || []) {
+            Object.assign(u, q);
+            cur = pos(u);
+            draw();
+            await wait(100);
+          }
+          render();
           if (check()) return;
+          if (victim) {
+            await fight(u, victim, best(u, victim));
+            if (check()) return;
+          }
+          if (step + 1 < moves && u.hp) {
+            ops.step = step + 1;
+            checkpoint(i);
+          }
         }
+        ops.step = 0;
         checkpoint(i + 1);
       }
+      if (stage.escort) escortTick();
       if (check(true)) return;
+      if (stage.abyss && !ops.cut) {
+        const core = team(true).find((u) => u.core);
+        core.hp = Math.min(core.max, core.hp + 1800);
+      }
+      ops.aided = false;
       bad = busy = false;
       round++;
+      spawnWave();
       for (let u of units) {
         u.used = false;
         u.en = Math.min(u.enMax, u.en + 10);
@@ -7158,6 +8597,262 @@
         "第 " + round + " 回合，恢复 10 EN 和 5 SP。继续守住基地！",
       );
     }
+    function resolveDeaths() {
+      recordLosses();
+      if (!stage.finale || ops.phase >= 2) return;
+      const u = units.find((q) => q.core);
+      if (u.hp) return;
+      ops.phase++;
+      configureBoss(u, stage, ops);
+      const next = units.filter((v) => v.bad && v.spawn > round);
+      if (next.length) {
+        const turn = next[0].spawn;
+        for (const v of next.filter((v) => v.spawn === turn)) {
+          Object.assign(v, landing(stage, units, v.x, v.y));
+          v.spawn = round;
+          v.hp = v.max;
+          (ops.early ??= []).push(units.indexOf(v));
+        }
+      }
+      if (ops.phase === 1 && hasPilot(crew, "knight"))
+        logEvent("凯撒：我认得这层装甲！避开正面，等炮口转向。");
+      if (ops.phase === 2)
+        logEvent(
+          hasPilot(crew, "tide")
+            ? "安澜：密钥已送达。中枢马上就会连续开火！"
+            : "陆遥：最后一层！小心它的连续攻击。",
+        );
+      logEvent(
+        "形态 " +
+          (ops.phase + 1) +
+          "/3 · " +
+          u.name +
+          " 启动" +
+          (next.length ? "，护卫紧急增援" : ""),
+      );
+    }
+    async function airSupport() {
+      if (!((level === 14 && ops.support) || (stage.finale && crew.story.ally)))
+        return;
+      const v = team(true)
+        .filter((u) => !u.candidate)
+        .sort((u, v) => dist(u, base) - dist(v, base))[0];
+      if (!v) return;
+      const gun = { n: "狙击炮", p: 860, min: 1, d: 30, c: 0 };
+      const ally = {
+        ...base,
+        name: "雾鸦",
+        pilot: "沈岚",
+        skin: "ally",
+        npc: true,
+        bad: false,
+        model: 5,
+        i: 5,
+        hp: 2100,
+        max: 2100,
+        en: 60,
+        effects: {},
+        w: [gun],
+      };
+      logEvent("沈岚：已锁定" + v.name + "，西侧掩护！");
+      await fight(ally, v, gun);
+    }
+    function escortPos() {
+      return { x: Math.min(14, 2 + 2 * (round - 1)), y: 5 };
+    }
+    function escortTick() {
+      const near = team(true).filter((v) => dist(v, escortPos()) <= 2).length;
+      ops.train = Math.max(0, ops.train - 350 * near);
+      logEvent(
+        "护送车 · " +
+          (near ? "受损 " + 350 * near : "沿线安全") +
+          "，耐久 " +
+          ops.train,
+      );
+    }
+    function marker(x, y, s, k) {
+      C.save();
+      C.translate(32 * x, 32 * y);
+      B(C, 0, 0, 11, 11, k);
+      C.fillStyle = "white";
+      C.font = "bold 9px sans-serif";
+      C.fillText(s, 1, 9);
+      C.restore();
+    }
+    function drawObjective() {
+      if (stage.escort) {
+        const { x } = escortPos();
+        B(C, 64, 163, 416, 2, "#ffdc4680");
+        marker(14, 5, "站", "#9b6615");
+        marker(x, 5, "车", "#007361");
+      }
+      stage.towers?.forEach(([x, y], i) => {
+        const dark = ops.cut & (1 << i);
+        C.save();
+        C.translate(32 * x + 16, 32 * y + 16);
+        shape(
+          C,
+          dark ? "#24344b" : "#9c4519",
+          [-14, -14, 14, -14, 14, 14, -14, 14],
+          dark ? "#7495a7" : gold,
+          1.5,
+        );
+        shape(
+          C,
+          dark ? "#7d91a2" : gold,
+          [3, -12, -9, 3, 0, 3, -4, 12, 10, -3, 1, -3],
+        );
+        C.restore();
+      });
+    }
+    function updateIntel() {
+      const v = contactUnit(),
+        a = operations(),
+        notes = [];
+      if (v)
+        notes.push(
+          "谈 · " +
+            v.pilot +
+            " / " +
+            pilots[a.who].name +
+            (ops.spare ? " · 留手中" : ""),
+        );
+      if (stage.escort)
+        notes.push(
+          "护送车 " + ops.train + " HP · " + Math.min(6, round) + "/6",
+        );
+      if (stage.abyss)
+        notes.push(
+          "断能 " +
+            (ops.cut === 3 ? 2 : ops.cut ? 1 : 0) +
+            "/2 · " +
+            (ops.cut === 3
+              ? "已削弱"
+              : ops.cut
+                ? "停止再生"
+                : "每回合回复 1800"),
+        );
+      if (stage.finale)
+        notes.push(
+          "中枢 " +
+            (ops.phase + 1) +
+            "/3" +
+            (ops.phase === 2 ? " · 二次行动" : ""),
+        );
+      const next = stage.waves?.find(
+        ([r], i) =>
+          r > round && !ops.early?.includes(i + stage.foes.length + 3),
+      );
+      if (next && !ops.legacy) notes.push("敌援 · 第 " + next[0] + " 回合");
+      if (ops.legacy) notes.push("旧档续战 · 重开启用新事件");
+      $("objective").textContent = notes.join("　");
+      $("loseText").textContent =
+        "基地失守或我军全灭" +
+        (stage.escort
+          ? "，或护送车被毁"
+          : stage.deadline
+            ? "，或超过 " + stage.deadline + " 回合"
+            : "");
+      $("orders").disabled = busy || !!modal;
+    }
+    function openIntel() {
+      if (busy || modal) return;
+      const v = contactUnit(),
+        a = operations(),
+        notes = [stage.brief, stage.tip];
+      if (ops.legacy)
+        notes.push("本战按旧存档配置继续，重新开局后启用新版事件。");
+      if (v)
+        notes.push(
+          "★ " +
+            v.name +
+            " / " +
+            v.pilot +
+            "　" +
+            a.note +
+            "。上下左右相邻后点「劝降」，消耗一次行动。留手使攻击和反击至少保留目标 1 HP。击毁并通关将永久失去本条战役线的招募机会。",
+        );
+      if (stage.waves && !ops.legacy) {
+        const waves = stage.waves.map(
+          ([r, id, x, y]) =>
+            "第 " +
+            r +
+            " 回合　" +
+            specs[id][0] +
+            " (" +
+            (x + 1) +
+            "," +
+            (y + 1) +
+            ")",
+        );
+        notes.push(
+          "敌军增援预报（左上角为 1,1，受阻时就近入场）" +
+            (stage.finale ? "。形态转换时可能提前抵达。" : "。") +
+            "\n" +
+            waves.join("　"),
+        );
+      }
+      if (stage.abyss)
+        notes.push(
+          "深渊 HP 18000，移动 8，射程 10，每回合两次行动，恢复 10%。两座供能塔位于第 7 列第 3、8 行。两座均不断能并击破，可得深潜者与 15000 G。",
+        );
+      if (stage.escort)
+        notes.push(
+          "车队沿第六行行驶，每回合结束检查车辆周围 2 格，每台敌机造成 350 伤害。与我方机体可重叠，护送 6 回合后抵达。",
+        );
+      if (stage.limit) notes.push("本战仅出击前六机，其余同伴在后方待命。");
+      if (stage.finale)
+        notes.push(
+          "第 2 回合，已招募的林雪、雷恩、莉亚、凯撒和伊芙会加入战场。" +
+            (crew.story.ally ? "沈岚提供火力支援。" : ""),
+        );
+      if (ops.support)
+        notes.push("沈岚已就位，每个敌方回合开始时自动狙击一次。");
+      const personnel = crew.pilots
+        .slice(3)
+        .map((q) => recruits[q.key][0])
+        .join("、");
+      notes.push(
+        "增编成员　" +
+          (personnel || "暂无") +
+          "\n" +
+          ["snow", "thunder", "echo", "knight", "ally", "dawn", "tide"]
+            .map((k, i) => {
+              const status = hasPilot(crew, k)
+                ? "已加入"
+                : crew.story["lost_" + k]
+                  ? "已阵亡"
+                  : k === "echo" && crew.story.link
+                    ? "已联络"
+                    : k === "ally" && crew.story.ally
+                      ? "友军"
+                      : "未加入";
+              return (
+                ["04", "06", "08 / 10", "11", "15", "19", "20"][i] +
+                "　" +
+                recruits[k][0] +
+                " · " +
+                status
+              );
+            })
+            .join("\n"),
+      );
+      if (ops.log.length) notes.push("战场记录\n" + ops.log.join("\n"));
+      $("readout").textContent = notes.join("\n\n");
+      $("holdFire").hidden = !v;
+      $("holdFire").textContent = ops.spare ? "关闭留手" : "开启留手";
+      if (!$("intel").open) $("intel").showModal();
+    }
+    $("orders").onclick = openIntel;
+    $("holdFire").onclick = () => {
+      ops.spare = !ops.spare;
+      logEvent(ops.spare ? "留手已开启，仅保护标记「谈」的敌机" : "留手已关闭");
+      if (mode === "confirm") showForecast();
+      render();
+      checkpoint();
+      openIntel();
+    };
+    $("backIntel").onclick = () => $("intel").close();
     function closeBox() {
       modal = null;
       $("overlay").innerHTML = "";
@@ -7191,7 +8886,7 @@
         stage.goal +
           "。" +
           stage.tip +
-          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 自动反击一次。精神指令消耗 SP，不占行动。<br>开局可点整备改造机体，战果胜利后保留。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。",
+          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 自动反击一次。精神指令消耗 SP，不占行动。<br>开局可点整备改造机体，战果胜利后保留。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。<br>⑥ 点「作战情报」查看增援、招募条件和记录。开启留手后，标「谈」的敌机会保留至少 1 HP。",
         "明白",
         render,
       );
@@ -7271,6 +8966,7 @@
       }
       if (mixer.open) return;
       if (
+        $("intel").open ||
         theater.open ||
         $("missions").open ||
         archive.open ||
