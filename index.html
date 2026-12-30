@@ -904,6 +904,40 @@
       display: flex;
       gap: 8px;
       min-width: 0;
+      flex: 1;
+    }
+    #theater .loadout select {
+      flex: 1;
+    }
+    #theater #equipment {
+      flex: 1.28;
+    }
+    @media (max-width: 805px) {
+      #theater .row:last-child {
+        flex-wrap: wrap;
+      }
+      #theater .controls,
+      #theater .loadout {
+        flex: 0 0 100%;
+        display: flex;
+      }
+      #theater .controls button {
+        flex: 1;
+      }
+    }
+    @media (max-width: 510px) {
+      #theater .loadout {
+        display: grid;
+        grid-template-columns: 1fr 1.25fr;
+      }
+      #theater .loadout #scene {
+        grid-column: 1/-1;
+        max-width: none;
+        width: 100%;
+      }
+      #theater .loadout select {
+        font-size: 13px;
+      }
     }
     #theater .controls {
       flex-shrink: 0;
@@ -916,24 +950,6 @@
       padding: 8px;
       border-radius: 5px;
       min-width: 0;
-    }
-    @media (max-width: 610px) {
-      #theater .row:last-child {
-        flex-wrap: wrap;
-      }
-      #theater .controls,
-      #theater .loadout {
-        width: 100%;
-      }
-      #theater .controls button {
-        flex: 1;
-      }
-      #equipment {
-        flex: 1;
-      }
-      #scene {
-        max-width: 42%;
-      }
     }
     #watch {
       color: #ffe2a0;
@@ -1117,6 +1133,7 @@
     />
     <div class="row">
       <div class="loadout">
+        <select id="chassis" aria-label="选择机体"></select>
         <select id="equipment" aria-label="选择武器"></select>
         <select
           id="scene"
@@ -2253,6 +2270,94 @@
     );
     // Pilot slots and chassis IDs are separate. A recruit keeps their slot
     // across chapters, even when a six-unit sortie leaves someone in reserve.
+    // Weapon slot order is part of the save format. Keep names, hit frames
+    // and animation/sound identifiers together, independent of pilot slots.
+    const loadouts = {
+      snow: [
+        ["冰棱刺", 870, "#8ceaff", "icePick"],
+        ["霜镜步枪", 1140, "#65bcff", "prism"],
+        ["永夜冰葬", 1820, "#a1faff", "glacier"],
+      ],
+      thunder: [
+        ["电桩拳", 815, "#ffab27", "piston"],
+        ["链式雷鞭", 1060, "#ffde41", "whip"],
+        ["九霄雷狱", 1740, "#ffe852", "storm"],
+      ],
+      echo: [
+        ["蝶翼剪", 825, "#fe87e6", "scissors"],
+        ["鳞粉浮游炮", 1200, "#c381ff", "bits"],
+        ["幻梦蝶阵", 1920, "#ff62db", "swarm"],
+      ],
+      knight: [
+        ["棘枪突袭", 910, "#cc8dff", "lance"],
+        ["鸦羽弩", 995, "#917cff", "quarrel"],
+        ["暗月处刑", 1680, "#de7bff", "execution"],
+      ],
+      dawn: [
+        ["日轮刃", 920, "#ffb343", "chakram"],
+        ["晨光弓", 1110, "#ffe579", "sunbow"],
+        ["破晓天门", 1960, "#fff19d", "sunrise"],
+      ],
+      tide: [
+        ["船锚钩", 1020, "#26d4e8", "anchor"],
+        ["声呐鱼雷", 1240, "#3abfff", "torpedo"],
+        ["万丈潮汐", 1900, "#30f2ff", "tidefall"],
+      ],
+      wing: [
+        ["燕返踢", 735, "#73ffbd", "falcon"],
+        ["风切镖", 950, "#72f3ca", "windmill"],
+        ["长空螺旋", 1640, "#4affb5", "cyclone"],
+      ],
+      guard: [
+        ["盾墙碾压", 960, "#96bdf9", "bulwark"],
+        ["铆钉连炮", 1090, "#75baff", "rivets"],
+        ["地壳隆起", 1810, "#92d3ff", "upheaval"],
+      ],
+      flash: [
+        ["绯红拔刀", 750, "#ff5464", "drawcut"],
+        ["剑气波", 900, "#ff8b55", "wavecut"],
+        ["一瞬千刃", 1570, "#ff4036", "thousand"],
+      ],
+      ally: [
+        ["钩爪回旋", 830, "#45dda6", "talon"],
+        ["消音长铳", 1180, "#6fffb0", "silencer"],
+        ["雾海猎杀", 1660, "#57ffde", "deadeye"],
+      ],
+      abyss: [
+        ["引力爪", 1130, "#9166ff", "gravity"],
+        ["深渊涡炮", 1410, "#396fff", "vortex"],
+        ["黑洞坍缩", 2100, "#865aff", "singularity"],
+      ],
+      core0: [
+        ["液压闸", 980, "#ff9934", "press"],
+        ["垒石重炮", 1170, "#ffb65b", "boulder"],
+        ["要塞齐射", 1880, "#ff8c33", "barrage"],
+      ],
+      core1: [
+        ["月牙镰", 1070, "#ed94ff", "sickle"],
+        ["残月轮", 1280, "#c96bff", "orbit"],
+        ["月蚀封印", 1930, "#c040ff", "eclipse"],
+      ],
+      core2: [
+        ["熔核利齿", 1120, "#ff622f", "fang"],
+        ["赤星射线", 1390, "#ff3e69", "sunspot"],
+        ["终焉天罚", 2190, "#ff3424", "cataclysm"],
+      ],
+    };
+    const finisherNames = new Set(
+      Object.values(loadouts).map((kit) => kit[2][0]),
+    );
+    // Boss finishers replace the chosen attack at or below half HP.
+    // Keeping its cost and power preserves AI choices, forecasts and old saves.
+    function bossFinisher(u) {
+      if (!u.core || !loadouts[u.skin] || u.hp * 2 > u.max) return null;
+      if (u.skin === "abyss" && u.armor === 0) return null;
+      return loadouts[u.skin][2][0];
+    }
+    function battleWeapon(u, w) {
+      const name = bossFinisher(u);
+      return name ? { ...w, n: name } : w;
+    }
     const recruits = {
       snow: [
         "林雪",
@@ -2260,9 +2365,7 @@
         1,
         "#eef6ff",
         "#677ace",
-        "电弧刃",
-        "狙击炮",
-        "星雨弹幕",
+        ...loadouts.snow.map(([name]) => name),
         1370,
         6,
         5,
@@ -2273,9 +2376,7 @@
         2,
         "#ffbb47",
         "#752d23",
-        "重拳",
-        "电磁炮",
-        "裂地重炮",
+        ...loadouts.thunder.map(([name]) => name),
         2100,
         4,
         4,
@@ -2286,9 +2387,7 @@
         1,
         "#fc99ff",
         "#70349c",
-        "短刃",
-        "飞弹",
-        "星雨弹幕",
+        ...loadouts.echo.map(([name]) => name),
         1450,
         7,
         4,
@@ -2299,9 +2398,7 @@
         4,
         "#939fb6",
         "#202543",
-        "斩击",
-        "电磁炮",
-        "烈焰斩",
+        ...loadouts.knight.map(([name]) => name),
         2080,
         5,
         4,
@@ -2312,9 +2409,7 @@
         0,
         "#ffe69c",
         "#ca6839",
-        "光束剑",
-        "脉冲枪",
-        "烈焰斩",
+        ...loadouts.dawn.map(([name]) => name),
         1720,
         6,
         4,
@@ -2325,9 +2420,7 @@
         7,
         "#35ecff",
         "#232579",
-        "震荡锤",
-        "湮灭炮",
-        "裂地重炮",
+        ...loadouts.tide.map(([name]) => name),
         2300,
         5,
         6,
@@ -2338,9 +2431,7 @@
         1,
         "#b7ffd5",
         "#227960",
-        "电弧刃",
-        "飞弹",
-        "星雨弹幕",
+        ...loadouts.wing.map(([name]) => name),
         1320,
         6,
         4,
@@ -2351,9 +2442,7 @@
         6,
         "#9dc7f1",
         "#25438c",
-        "撞击",
-        "榴弹",
-        "裂地重炮",
+        ...loadouts.guard.map(([name]) => name),
         2210,
         4,
         4,
@@ -2364,9 +2453,7 @@
         0,
         "#ffab8f",
         "#973b52",
-        "光束剑",
-        "脉冲枪",
-        "烈焰斩",
+        ...loadouts.flash.map(([name]) => name),
         1650,
         5,
         3,
@@ -2377,9 +2464,7 @@
         5,
         "#46e5a0",
         "#026662",
-        "短刃",
-        "狙击炮",
-        "星雨弹幕",
+        ...loadouts.ally.map(([name]) => name),
         1450,
         5,
         5,
@@ -2448,19 +2533,9 @@
       [3, "t", 12, 7],
     ];
     const formsOfCore = [
-      ["中枢·壁垒", 6, 7700, 880, 4, "撞击", "榴弹", "#b7d7ec", "#344274"],
-      ["中枢·蚀月", 4, 9800, 1080, 6, "斩击", "电磁炮", "#df8bff", "#601582"],
-      [
-        "中枢·终焉",
-        7,
-        12600,
-        1330,
-        7,
-        "震荡锤",
-        "湮灭炮",
-        "#ff673a",
-        "#740628",
-      ],
+      ["中枢·壁垒", 6, 7700, 880, 4, "#b7d7ec", "#344274"],
+      ["中枢·蚀月", 4, 9800, 1080, 6, "#df8bff", "#601582"],
+      ["中枢·终焉", 7, 12600, 1330, 7, "#ff673a", "#740628"],
     ];
     function freshOps(legacy = false) {
       return {
@@ -2521,7 +2596,7 @@
           n: ultimate,
           p: (hp >= 1650 ? 970 : 840) + power,
           min: 1,
-          d: ultimate === "烈焰斩" ? 2 : d,
+          d: ["knight", "dawn", "flash"].includes(p.key) ? 2 : d,
           c: 35,
         });
       return {
@@ -2584,9 +2659,15 @@
           armor: drained ? 0 : 320,
         });
         u.w = [
-          { n: "震荡锤", p: drained ? 630 : 1690, c: 0, min: 1, d: 1 },
           {
-            n: "湮灭炮",
+            n: loadouts.abyss[0][0],
+            p: drained ? 630 : 1690,
+            c: 0,
+            min: 1,
+            d: 1,
+          },
+          {
+            n: loadouts.abyss[1][0],
             p: drained ? 450 : 1180,
             c: 0,
             min: 1,
@@ -2594,7 +2675,8 @@
           },
         ];
       } else if (ch.finale) {
-        const [name, model, max, p, d, close, far] = formsOfCore[state.phase];
+        const [name, model, max, p, d] = formsOfCore[state.phase];
+        const [[close], [far]] = loadouts["core" + state.phase];
         Object.assign(u, {
           name,
           model,
@@ -2647,6 +2729,7 @@
             model,
             skin: contact.key,
           });
+          u.w.forEach((weapon, i) => (weapon.n = loadouts[contact.key][i][0]));
         }
         if (contact?.guards?.includes(k)) u.guard = true;
         if (u.i === 7 && (ch.core || ch.abyss)) {
@@ -3791,13 +3874,395 @@
         o("#06112e60", 0.5, 11.4, 13.4, 2.45);
         o("#08143183", 0, 11.2, 9.4, 1.42);
       }
-      if (tone)
-        pair((s) => {
-          const span = u.core ? 14 : 12;
-          p(lo, [5, -1, 11, -span, 15, -span + 2, 12, -3, 15, 7, 7, 3]);
-          f(mid, 8, -3, 12, -span + 1, 14, -span + 2, 10, -3);
-          l(accent, 0.67, 11, -5, 13, -span + 3);
-        });
+      // Chassis are drawn in local joints so map icons, the hangar, wrist
+      // motion and the full-screen cut-in all use the same geometry.
+      if (tone) {
+        const k = u.skin,
+          light = loadouts[k][2][2],
+          amber = "#ffbd43",
+          visor = u.bad ? "#ff3657" : light;
+        function plate(points, trim = mid) {
+          p(armor, points);
+          const [a, b, d, e] = points;
+          l(hi, 0.45, a, b, d, e);
+          f(trim, ...points.slice(-6));
+        }
+        function chest(w, gem = light) {
+          p(joint, [-w, -3, 0, -6, w, -3, w - 1, 4, 0, 7, 1 - w, 4]);
+          pair(() => {
+            p(armor, [0, -1, w, -4, w, 1, 2, 4, 0, 3]);
+            f(hi, 2, 0, w - 1, -2, w - 1, -1);
+            l(lo, 0.58, 3, 1, w, 0);
+            p(lo, [1, 4, w - 1, 2, w + 1, 6, 3, 7]);
+          });
+          optic(0, 1, 1.55, gem);
+        }
+        function mask(w, crest, mono = false) {
+          p(shell, [
+            -w,
+            -5,
+            1 - w,
+            -9,
+            0,
+            -11 - crest,
+            w - 1,
+            -9,
+            w,
+            -5,
+            w - 2,
+            -2,
+            0,
+            -1,
+            2 - w,
+            -2,
+          ]);
+          p(edge, [
+            0.6 - w,
+            -7,
+            0,
+            -6,
+            w - 0.6,
+            -7,
+            w - 1,
+            -4,
+            0,
+            -2,
+            1 - w,
+            -4,
+          ]);
+          pair(() => {
+            p(armor, [w - 1, -7, w + 1, -6, w, -2, 2, -1, 3, -5]);
+            if (!mono) f(visor, 0.6, -5.2, w - 0.7, -6.4, w - 1.5, -5, 0.9, -4);
+            l(hi, 0.43, 1, -5, w - 1, -6);
+          });
+          if (mono) optic(0, -4.9, 1.5, visor);
+          else p(mid, [-1.2, -3.8, 0, -5, 1.2, -3.8, 0, -1], 0.37);
+          f(hi, 1 - w, -8, 0, -10 - crest, w - 1, -8, 0, -9);
+        }
+        function nozzle(x, y, r) {
+          o(edge, x, y, r, r);
+          o(metal, x, y, r * 0.79, r * 0.79);
+          o(joint, x, y, r * 0.56, r * 0.56);
+          o(light, x, y, r * 0.3, r * 0.3);
+        }
+        function crystal(x, y, w, h) {
+          p(lo, [x, y - h, x + w, y, x, y + h, x - w, y]);
+          f(mid, x, y - h, x + w, y, x, y + h);
+          f(hi, x, y - h, x, y + 0.6, x - w, y);
+          l(light, 0.45, x - w * 0.6, y, x, y + h * 0.74, x + w * 0.6, y);
+        }
+        switch (k) {
+          case "snow": // Split ice mantle, tiara, long right-hand rail.
+            pair(() => {
+              crystal(10, -4, 3, 10);
+              crystal(13, -1, 2, 7);
+              p(lo, [4, -2, 10, 0, 14, 10, 6, 6]);
+            });
+            boots(0.83, 0.99, true);
+            chest(5);
+            arms((s) => {
+              plate([6, -5, 11, -6, 13, 0, 9, 3, 6, 1]);
+              fist(9, 5);
+              if (s === 1) {
+                p(metal, [8, 7, 8, 3, 12, -3, 14, -3, 12, 7]);
+                l(light, 0.84, 10, 5, 13, -2);
+                nozzle(11, 6, 1.8);
+              } else crystal(10, 4, 2.6, 5);
+            });
+            mask(5, 0);
+            pair(() => p(mid, [0, -8, 7, -13, 5, -8, 2, -6]));
+            crystal(0, -9, 1.7, 5);
+            break;
+          case "thunder": // Twin coils and pile drivers.
+            boots(1.07, 1.02);
+            chest(7, amber);
+            arms(() => {
+              p(
+                lo,
+                [6, -4, 8, -11, 11, -11, 12, -5, 15, -3, 14, 6, 8, 7, 6, 1],
+              );
+              for (let j = 0; j < 3; j++)
+                l(light, 1, 7.6, -10 + j * 1.7, 11.2, -9.5 + j * 1.7);
+              plate([6, -3, 11, -5, 15, -2, 13, 1, 8, 1], amber);
+              p(metal, [7, 2, 14, 0, 15, 6, 12, 9, 7, 7]);
+              for (let j = 0; j < 3; j++)
+                nozzle(9 + j * 2.1, 5 - j * 0.25, 1.35);
+            });
+            mask(5, 0, true);
+            pair(() => p(amber, [2, -8, 6, -14, 6, -10, 8, -11, 5, -6]));
+            f(light, -2, -9, 1, -11, 0.5, -9, 2, -9, -1, -6, 0, -9);
+            break;
+          case "echo": // Veined butterfly sails and antennae.
+            pair((s) => {
+              pivot(4, -1, 0.15 + Math.sin(action?.arm || 0) * 0.3);
+              p(
+                lo,
+                [
+                  2, 0, 6, -8, 14, -14, 15, -7, 13, -1, 9, 1, 15, 4, 13, 11, 6,
+                  6,
+                ],
+              );
+              f(mid, 5, -1, 8, -8, 14, -12, 12, -4, 9, -1);
+              f(light, 6, 2, 13, 4, 12, 9, 9, 6);
+              optic(11, 5, 1.35, "#6f34cd");
+              l(hi, 0.62, 5, 0, 10, -4, 13, -10);
+              optic(11, -6, 1.25);
+            });
+            boots(0.65, 0.98, true);
+            chest(4);
+            arms(() => {
+              crystal(6, 1, 2, 4);
+              fist(6, 5);
+            });
+            mask(4.7, 0);
+            pair(() => {
+              p(lo, [1, -7, 6, -13, 2, -10]);
+              optic(6, -13, 0.8);
+            });
+            crystal(0, -8, 1.7, 3);
+            break;
+          case "knight": // Asymmetric tower shield, plumed helm and lance.
+            p("#561b58", [-7, -4, 5, 0, 11, 11, -4, 8, -15, 11]);
+            p("#c6386f", [-2, -9, -6, -14, -13, -11, -8, -11, -12, -6, -4, -9]);
+            boots(0.95, 1.06);
+            chest(6);
+            arms((s) => {
+              fist(8, 4);
+              if (s === 1) {
+                l(edge, 2.2, 8, 9, 12, -6);
+                l(amber, 0.77, 8, 9, 12, -6);
+                p(armor, [9, -3, 14, -14, 14, -4, 11, 0]);
+                l(light, 0.7, 11, -3, 14, -12);
+                p(amber, [7, 0, 15, 2, 11, 2]);
+              } else {
+                p(amber, [5, -4, 10, -6, 15, -3, 14, 6, 10, 11, 5, 6]);
+                p(lo, [6, -3, 10, -5, 14, -2, 13, 5, 10, 9, 6, 5]);
+                crystal(10, 1, 2, 5);
+              }
+            });
+            mask(5.7, 1);
+            p(metal, [-5, -4, 0, -3, 5, -4, 3, -1, 0, 1, -3, -1]);
+            vent(-2, -2.9, 4);
+            p(amber, [-1, -9, 1, -13, 1, -7, 0, -5]);
+            break;
+          case "dawn": // Golden halo, six feathers and sun disc.
+            o(edge, 0, -10, 8, 3.6);
+            o(amber, 0, -10, 7.5, 3.2);
+            o(lo, 0, -10, 6, 2.3);
+            pair(() => {
+              for (let j = 0; j < 3; j++) {
+                const y = -12 + 6 * j;
+                p(amber, [4, -2 + j, 15, y, 13, y + 5, 6, 5]);
+                f(hi, 6, -1 + j, 14, y + 1, 11, y + 5);
+              }
+            });
+            boots(0.79, 1);
+            chest(5, amber);
+            arms(() => {
+              plate([5, -3, 10, -5, 11, 2, 7, 6]);
+              fist(8, 6);
+            });
+            mask(5, 0.6);
+            pair(() => p(amber, [0, -8, 9, -10, 4, -6]));
+            optic(0, -8, 1.45, amber);
+            o(edge, 0, 2, 3, 3);
+            o(amber, 0, 2, 2.5, 2.5);
+            optic(0, 2, 1.4, light);
+            break;
+          case "tide": // Diving sphere, ballast tanks and articulated pincers.
+            pair(() => {
+              p(lo, [3, -3, 9, -12, 12, -6, 15, -5, 13, 4, 6, 6]);
+              vent(9, -5, 4);
+              p(mid, [2, 4, 6, 2, 10, 12, 5, 9, 2, 11]);
+            });
+            chest(6);
+            o(edge, 0, -5, 7, 6.6);
+            o(armor, 0, -5, 6.3, 5.9);
+            o(lo, 0, -5, 5.2, 4.6);
+            o(lens, 0, -5, 4.4, 3.8);
+            o("#123162", 0, -4, 4, 2.55);
+            for (let j = -1; j <= 1; j++)
+              optic(j * 2.35, -4.5, j === 0 ? 1.16 : 0.68);
+            p(shell, [-2, -10, 2, -14, 2, -9]);
+            arms(() => {
+              nozzle(10, 0, 3.9);
+              p(armor, [8, 1, 13, 1, 15, 7, 10, 10, 12, 6, 10, 4, 8, 9, 6, 6]);
+              l(light, 0.82, 12, 2, 14, 6, 12, 8);
+            });
+            break;
+          case "wing": // Forward canards, swept wings and leg jets.
+            pair(() => {
+              plate([3, -2, 15, -11, 13, -4, 7, 2]);
+              p(lo, [4, 0, 15, -2, 12, 2, 5, 4]);
+              l(light, 0.77, 8, -2, 13, -6);
+              p(armor, [2, 3, 6, 2, 9, 6, 5, 11, 3, 8]);
+              nozzle(5, 8, 2.25);
+              f(light, 4, 10, 6, 10, 5, 13);
+            });
+            chest(4);
+            arms(() => {
+              p(mid, [5, -3, 10, -4, 8, 1, 12, 6, 7, 4]);
+              fist(7, 4);
+            });
+            mask(4.6, 1, true);
+            pair(() => p(armor, [1, -7, 9, -11, 6, -7, 2, -5]));
+            p(amber, [-1, -5, 0, -6, 1, -5, 0, -2]);
+            break;
+          case "guard": // Tracked bunker and two slab shields.
+            pair(() => {
+              p(edge, [1, 5, 11, 5, 14, 9, 11, 12, 1, 12]);
+              for (let j = 0; j < 3; j++) nozzle(3 + j * 3.6, 9, 1.9);
+              p(metal, [6, -2, 7, -12, 11, -12, 11, 1]);
+              nozzle(9, -10, 2.4);
+            });
+            chest(7);
+            arms(() => {
+              p(shell, [5, -4, 13, -6, 15, -3, 15, 6, 11, 8, 5, 6]);
+              p(lo, [7, -2, 13, -3, 13, 5, 7, 4]);
+              vent(8, -1, 4, 4);
+              l(amber, 1.1, 7, 5, 12, 6);
+              nozzle(10, 2, 1.85);
+            });
+            p(armor, [-6, -4, -4, -9, 4, -9, 6, -4, 4, 0, -4, 0]);
+            p(joint, [-5, -6, 5, -6, 4, -3, -4, -3]);
+            l(visor, 1.2, -3, -4.5, 3, -4.5);
+            p(mid, [-7, -6, -4, -10, 4, -10, 7, -6]);
+            vent(-2, -8.3, 4, 2);
+            break;
+          case "flash": // Scarf, lacquered skirt and paired scabbards.
+            p("#ff3938", [-1, -3, -14, -9, -10, -4, -15, -5, -9, -1, 1, 0]);
+            pair(() => {
+              l(edge, 2.7, 2, 5, 13, -10);
+              l(amber, 0.7, 2, 5, 13, -10);
+              l(mid, 1.7, 8, -7, 13, -4);
+            });
+            boots(0.87, 1.03, true);
+            chest(5);
+            arms(() => {
+              plate([5, -5, 10, -4, 12, 0, 6, 0]);
+              fist(8, 3);
+              l(amber, 1, 10, 0, 12, 6);
+            });
+            mask(5, 1);
+            pair(() => {
+              p(amber, [0, -7, 9, -13, 6, -8, 1, -6]);
+              p(lo, [2, 3, 6, 2, 9, 8, 2, 6]);
+            });
+            crystal(0, -9, 1.3, 5);
+            p("#e43930", [-5, -3, 0, -1, 6, -3, 4, 0, -3, 0]);
+            break;
+          case "ally": // Hood, feather cloak and over-shoulder scope.
+            pair(() => {
+              p(lo, [2, -5, 9, -7, 15, -2, 11, -2, 15, 6, 10, 4, 11, 11, 3, 6]);
+              for (let j = 0; j < 3; j++)
+                l(mid, 0.63, 6, -3 + j * 2, 12 - j, 1 + j * 3);
+            });
+            boots(0.76, 0.98);
+            chest(4);
+            arms(() => fist(6, 4));
+            p(armor, [-8, -3, -5, -10, 2, -13, 7, -7, 6, -2, 0, 0]);
+            p(joint, [-6, -5, 1, -9, 6, -6, 3, -2, 0, 0]);
+            optic(1, -6, 1.9, visor);
+            p(metal, [-1, -4, 3, -5, 6, -1]);
+            p(metal, [-11, 4, -4, 1, 15, -2, 15, 1, -3, 6, -9, 8]);
+            l(light, 0.66, -6, 4, 14, 0);
+            nozzle(8, -1, 2.15);
+            vent(-5, 4, 4, 2);
+            break;
+          case "abyss": // Leviathan with a gravity well for a heart.
+            pair(() => {
+              p(lo, [1, 0, 7, -11, 15, -14, 12, -5, 16, 3, 9, 0, 6, 8]);
+              f(mid, 5, -3, 13, -12, 10, -5);
+              crystal(10, -3, 2, 5);
+              for (let j = 0; j < 3; j++) {
+                const x = 4 + j * 3;
+                p(metal, [
+                  x - 3,
+                  1,
+                  x + 2,
+                  1,
+                  x + 4,
+                  6,
+                  x - 1,
+                  13 - j,
+                  x,
+                  7,
+                  x - 3,
+                  5,
+                ]);
+                l(mid, 0.67, x - 1, 3, x + 2, 6, x, 10 - j);
+              }
+            });
+            o(edge, 0, -1, 8, 8);
+            o(mid, 0, -1, 7, 7);
+            o(lo, 0, -1, 6.5, 6.5);
+            for (let j = 0; j < 6; j++) {
+              c.rotate(tau / 6);
+              p(light, [1, -6, 5, -4, 6, -1, 4, -3]);
+            }
+            o("#06061c", 0, -1, 4, 4);
+            optic(0, -1, 1.4, visor);
+            crystal(0, -10, 2, 4);
+            break;
+          case "core0":
+            pair(() => {
+              p(lo, [0, 3, 10, 1, 15, 6, 13, 12, 2, 12]);
+              vent(4, 7, 7, 4);
+              p(shell, [4, -6, 6, -11, 13, -11, 15, -7, 15, 5, 6, 7]);
+              for (let a = 0; a < 2; a++)
+                for (let b = 0; b < 3; b++) nozzle(8 + a * 4, -7 + b * 4, 2);
+              l(amber, 1, 7, 4, 14, 3);
+            });
+            p(metal, [-6, 5, -6, -7, -3, -13, 3, -13, 6, -7, 6, 5, 0, 10]);
+            p(shell, [-5, -6, 0, -11, 5, -6, 4, 3, 0, 7, -4, 3]);
+            nozzle(0, 0, 4);
+            l(visor, 1.1, -3, -6, 3, -6);
+            break;
+          case "core1":
+            pair(() => {
+              p(shell, [8, -14, 14, -8, 15, 3, 9, 11, 0, 13, 8, 6, 10, -5]);
+              f(lo, 9, -11, 14, -6, 14, 3, 9, 9, 12, 2, 12, -6);
+              l(light, 0.81, 11, -7, 14, -2, 12, 5);
+              crystal(7, 1, 2, 5);
+              optic(12, 0, 1.53);
+              p(lo, [0, 2, 6, 1, 3, 9, 0, 12]);
+            });
+            crystal(0, -1, 5, 12);
+            o(edge, 0, -3, 5, 5);
+            optic(0, -3, 3, visor);
+            pair(() => p(armor, [0, -7, 6, -12, 5, -5, 1, -3]));
+            break;
+          case "core2":
+            pair(() => {
+              for (let j = 0; j < 3; j++) {
+                const y = -14 + j * 7;
+                p(lo, [3, 0, 15 - j, y, 12 - j, y + 6, 6, 6]);
+                f(mid, 5, 0, 14 - j, y + 1, 11 - j, y + 4);
+                l(amber, 0.43, 6, 0, 13 - j, y + 2);
+              }
+              p(metal, [5, -3, 12, -4, 15, 6, 10, 11, 12, 5, 9, 3, 7, 9, 4, 6]);
+              optic(10, 1, 1.98, amber);
+              p(armor, [1, 0, 7, 3, 6, 11, 1, 6]);
+            });
+            mask(6, 1);
+            pair(() => p(mid, [1, -7, 9, -14, 6, -6, 2, -4]));
+            p(edge, [-5, -2, 0, 0, 5, -2, 3, 5, 0, 10, -3, 5]);
+            for (let j = -2; j <= 2; j++)
+              p(hi, [
+                j * 1.5 - 0.6,
+                -1,
+                j * 1.5 + 0.7,
+                -1,
+                j * 1.4,
+                1 + Math.abs(j),
+              ]);
+            optic(0, 4, 2.2, amber);
+            crystal(0, -9, 1.7, 5);
+            break;
+        }
+        c.restore();
+        return;
+      }
       switch (id) {
         case 0: // 苍隼 · split vanes, beak mask and a port-side shield
           pair(() => {
@@ -4155,15 +4620,6 @@
           optic(0, -5, 2.08);
           break;
       }
-      if (tone) {
-        p(lo, [-3, 0, 0, -1, 3, 0, 0, 4], 0.42);
-        f(accent, -1.6, 0.36, 0, -0.15, 1.6, 0.36, 0, 2.6);
-        if (u.core)
-          pair(() => {
-            p(mid, [4, -8, 11, -14, 8, -6]);
-            f(hi, 6, -8, 10, -13, 8, -8);
-          });
-      }
       c.restore();
     }
     function portrait() {
@@ -4509,8 +4965,529 @@
         tone(h * 0.1, 0.4, 179, 48, 0.23);
       }
       if (duel.heat) tone(0, 0.44, 190, 890, 0.085, "sawtooth", 0.17);
-      // Each launch returns its own contact sound so a dodge can bypass it.
       const cues = {
+        // The launch is scheduled immediately. Return the impact layers so
+        // dodges can play the fly-by without any contact or fracture noise.
+        icePick() {
+          hiss(0.08, h * 0.74, 510, 7100, 0.44, 0.44);
+          blade(0.54, 2.55);
+          return () => {
+            thud(h, 268, 0.23);
+            repeat(6, (i) =>
+              tone(h + i * 0.035, 0.22, 3340 - i * 219, 2070 - i * 175, 0.063),
+            );
+          };
+        },
+        prism() {
+          tone(0.04, 0.51, 560, 1977, 0.12, "triangle", 0.3);
+          tone(h * 0.61, 0.2, 1820, 490, 0.14, "sawtooth");
+          repeat(3, (i) =>
+            tone(h * 0.73 + i * 0.04, 0.15, 2910 + i * 218, 716, 0.065),
+          );
+          return () => {
+            hiss(h, 0.38, 7530, 1310, 0.53);
+            tone(h, 0.45, 1210, 1160, 0.115);
+          };
+        },
+        glacier() {
+          charge(h * 0.57, 138, 1155);
+          repeat(9, (i) => {
+            hiss(h * (0.44 + i * 0.046), 0.23, 1200, 6300, 0.28);
+            tone(
+              h * (0.44 + i * 0.046),
+              0.18,
+              840 + i * 129,
+              350,
+              0.07,
+              "triangle",
+            );
+          });
+          return () => {
+            boom(h, 0.98, 0.61, 0.78);
+            repeat(12, (i) =>
+              hiss(h + 0.045 * i, 0.23, 8100 - i * 270, 3000, 0.38),
+            );
+          };
+        },
+        piston() {
+          lock(0.02, 2.3);
+          repeat(4, (i) =>
+            tone(h * 0.54 + i * 0.081, 0.068, 75, 356, 0.16, "sawtooth"),
+          );
+          return () => {
+            thud(h, 133, 0.34);
+            repeat(3, (i) => hiss(h + 0.066 * i, 0.09, 4500, 153, 0.42));
+          };
+        },
+        whip() {
+          repeat(7, (i) => {
+            tone(
+              h * (0.19 + i * 0.1),
+              0.12,
+              113 + i * 62,
+              1950,
+              0.075,
+              "square",
+            );
+            hiss(h * (0.19 + i * 0.1), 0.12, 5000, 208, 0.29);
+          });
+          return () => {
+            blade(h, 2.93);
+            tone(h, 0.43, 982, 68, 0.163, "sawtooth");
+          };
+        },
+        storm() {
+          charge(0.94, 81, 2111);
+          repeat(7, (i) =>
+            tone(
+              0.83 + i * 0.115,
+              0.106,
+              2860 - i * 244,
+              60,
+              0.086,
+              "sawtooth",
+            ),
+          );
+          return () => {
+            repeat(4, (i) => {
+              boom(h + i * 0.104, 1.5 - 0.16 * i, 0.42, 0.47);
+              thud(h + i * 0.104, 139 - 19 * i, 0.21);
+            });
+          };
+        },
+        scissors() {
+          blade(0.08, 2.41);
+          blade(0.49, 3.61);
+          tone(0.34, 0.27, 571, 1964, 0.12);
+          return () => {
+            tone(h, 0.26, 1750, 325, 0.145, "triangle");
+            blade(h + 0.047, 2.19);
+          };
+        },
+        bits() {
+          repeat(4, (i) => {
+            tone(0.08 + i * 0.11, 0.19, 340, 1050 + i * 230, 0.087);
+            tone(
+              h * (0.57 + i * 0.065),
+              0.16,
+              1565 + i * 72,
+              195,
+              0.14,
+              "triangle",
+            );
+          });
+          return () =>
+            repeat(4, (i) => {
+              tone(h + i * 0.047, 0.21, 880 + i * 120, 113, 0.124);
+              hiss(h + i * 0.047, 0.17, 3200, 320, 0.22);
+            });
+        },
+        swarm() {
+          hiss(0.12, 1.6, 240, 6600, 0.34, 0.8);
+          repeat(17, (i) =>
+            tone(
+              0.3 + i * 0.087,
+              0.21,
+              663 + ((i * 341) % 1900),
+              541,
+              0.048,
+              "sine",
+              0.08,
+            ),
+          );
+          return () => {
+            tone(h, 0.6, 2700, 117, 0.133);
+            repeat(10, (i) =>
+              tone(h + 0.048 * i, 0.14, 1544 - i * 90, 2150, 0.067, "triangle"),
+            );
+          };
+        },
+        lance() {
+          lock(0.06, 1.73);
+          tone(0.24, 0.6, 39, 286, 0.143, "sawtooth", 0.51);
+          hiss(0.4, 0.55, 190, 4900, 0.47, 0.42);
+          return () => {
+            blade(h, 1.52);
+            thud(h, 105, 0.43);
+            tone(h, 0.5, 783, 719, 0.074);
+          };
+        },
+        quarrel() {
+          tone(0.03, 0.44, 130, 712, 0.123, "triangle", 0.32);
+          repeat(3, (i) => {
+            blade(0.36 + i * 0.067, 4.11);
+            tone(0.4 + i * 0.069, 0.16, 690, 306, 0.085);
+          });
+          return () =>
+            repeat(3, (i) => thud(h + i * 0.055, 472 - i * 74, 0.176));
+        },
+        execution() {
+          hiss(0.09, 1.2, 1510, 118, 0.38, 0.48);
+          tone(0.23, 1.24, 275, 48, 0.15, "triangle");
+          blade(1.19, 0.86);
+          return () => {
+            boom(h, 1.17, 0.52, 0.72);
+            blade(h + 0.148, 1.24);
+            tone(h, 0.82, 516, 230, 0.14);
+          };
+        },
+        chakram() {
+          repeat(8, (i) => {
+            tone(0.031 + i * 0.104, 0.19, 864 + i * 73, 179, 0.093);
+            hiss(0.03 + i * 0.104, 0.16, 700, 2710, 0.205);
+          });
+          return () => {
+            blade(h, 1.99);
+            tone(h, 0.38, 2740, 1187, 0.126);
+          };
+        },
+        sunbow() {
+          tone(0.04, 0.71, 173, 890, 0.15, "triangle", 0.65);
+          tone(0.78, 0.23, 1034, 98, 0.14);
+          blade(0.82, 3.46);
+          return () => {
+            thud(h, 309, 0.26);
+            repeat(3, (i) => tone(h, 0.56, 1191 + i * 47, 1214, 0.054));
+          };
+        },
+        sunrise() {
+          charge(1.4, 201, 1501);
+          repeat(5, (i) =>
+            tone(
+              1.31 + i * 0.044,
+              0.53,
+              601 + i * 140,
+              2089,
+              0.061,
+              "triangle",
+              0.2,
+            ),
+          );
+          return () => {
+            boom(h, 1.27, 0.54, 0.71);
+            hiss(h, 0.85, 380, 5550, 0.47);
+            tone(h, 0.83, 854, 869, 0.131);
+          };
+        },
+        anchor() {
+          repeat(7, (i) => {
+            sample("servo", 0.12 + i * 0.091, 3.9 - i * 0.11, 0.4, 0.26);
+            tone(0.13 + i * 0.091, 0.16, 565, 450, 0.055);
+          });
+          return () => {
+            thud(h, 82, 0.54);
+            lock(h + 0.12, 1.48);
+            tone(h, 0.59, 419, 301, 0.08, "triangle");
+          };
+        },
+        torpedo() {
+          repeat(3, (i) => tone(0.031 + 0.31 * i, 0.27, 1610, 1570, 0.107));
+          hiss(0.36, 0.78, 141, 1850, 0.38, 0.49);
+          return () => {
+            boom(h, 0.76, 0.65, 0.61);
+            tone(h, 0.48, 307, 36, 0.34);
+            hiss(h + 0.18, 0.35, 140, 1380, 0.37);
+          };
+        },
+        tidefall() {
+          hiss(0.03, 1.8, 121, 3210, 0.58, 1.4);
+          tone(0.1, 1.58, 41, 181, 0.205, "triangle", 1.1);
+          return () => {
+            hiss(h, 0.85, 2700, 142, 0.77);
+            repeat(8, (i) =>
+              tone(h + 0.077 * i, 0.24, 246 - i * 17, 538, 0.087),
+            );
+            thud(h, 65, 0.31);
+          };
+        },
+        falcon() {
+          tone(0.01, 0.51, 316, 1381, 0.084);
+          hiss(0.09, 0.47, 297, 4830, 0.51, 0.23);
+          blade(0.32, 2.5);
+          return () => {
+            thud(h, 394, 0.29);
+            hiss(h, 0.23, 221, 5105, 0.32);
+          };
+        },
+        windmill() {
+          repeat(7, (i) => blade(0.17 + 0.09 * i, 3.2 + 0.18 * i));
+          tone(0.28, 0.53, 1176, 319, 0.079);
+          return () => {
+            blade(h, 2.4);
+            blade(h + 0.124, 2.94);
+            tone(h, 0.31, 1830, 877, 0.083);
+          };
+        },
+        cyclone() {
+          repeat(9, (i) =>
+            hiss(
+              0.18 + i * 0.15,
+              0.35,
+              260 + i * 84,
+              4980 - i * 158,
+              0.32,
+              0.135,
+            ),
+          );
+          tone(0.5, 1.1, 99, 589, 0.16, "triangle", 0.65);
+          return () => {
+            hiss(h, 0.72, 5800, 215, 0.71);
+            repeat(4, (i) => blade(h + 0.112 * i, 2.86 - 0.33 * i));
+          };
+        },
+        bulwark() {
+          lock(0.011, 1.35);
+          tone(0.22, 0.69, 43, 125, 0.165, "sawtooth", 0.61);
+          hiss(0.32, 0.51, 91, 701, 0.54);
+          return () => {
+            thud(h, 72, 0.34);
+            tone(h, 0.57, 292, 119, 0.15, "triangle");
+            lock(h + 0.13, 1.97);
+          };
+        },
+        rivets() {
+          repeat(6, (i) => {
+            const t = h * (0.19 + 0.112 * i);
+            thud(t, 348 - i * 14, 0.196);
+            tone(t, 0.14, 1330, 761, 0.071, "triangle");
+          });
+          return () => {
+            lock(h, 2.14);
+            repeat(5, (i) => hiss(h + 0.043 * i, 0.133, 3800, 515, 0.283));
+          };
+        },
+        upheaval() {
+          lock(0.15, 0.91);
+          repeat(9, (i) => thud(h * (0.51 + i * 0.05), 101 + i * 11, 0.22));
+          return () => {
+            boom(h, 0.69, 0.57, 0.84);
+            repeat(8, (i) =>
+              thud(h + i * 0.079, 86 + i * 14, 0.243 - i * 0.02),
+            );
+          };
+        },
+        drawcut() {
+          lock(0.025, 2.55);
+          tone(0.13, 0.261, 2140, 2230, 0.076);
+          blade(0.46, 3.85);
+          return () => {
+            blade(h, 2.06);
+            tone(h + 0.07, 0.55, 3960, 3650, 0.061);
+          };
+        },
+        wavecut() {
+          blade(0.221, 1.78);
+          hiss(0.45, 0.49, 4170, 805, 0.56);
+          tone(0.49, 0.4, 773, 142, 0.143, "triangle");
+          return () => {
+            thud(h, 243, 0.266);
+            blade(h + 0.026, 1.79);
+          };
+        },
+        thousand() {
+          repeat(7, (i) => {
+            blade(h * (0.42 + i * 0.08), 4.7 - i * 0.24);
+            tone(h * (0.42 + i * 0.08), 0.127, 1278 + i * 103, 522, 0.087);
+          });
+          return () => {
+            tone(h, 0.59, 2091, 1540, 0.094);
+            blade(h + 0.12, 1.03);
+            boom(h + 0.18, 1.49, 0.48, 0.62);
+          };
+        },
+        talon() {
+          hiss(0.02, 0.62, 450, 2270, 0.37, 0.45);
+          repeat(3, (i) => blade(0.48 + i * 0.062, 3.12 + i * 0.13));
+          return () => {
+            thud(h, 337, 0.19);
+            repeat(3, (i) =>
+              tone(h + 0.06 * i, 0.22, 961 + i * 440, 169, 0.128, "sawtooth"),
+            );
+          };
+        },
+        silencer() {
+          lock(0.02, 2.86);
+          tone(0.67, 0.092, 1379, 1379, 0.086);
+          hiss(1.024, 0.1, 580, 141, 0.42);
+          tone(1.035, 0.155, 304, 42, 0.27);
+          return () => {
+            tone(h, 0.28, 985, 88, 0.155);
+            hiss(h, 0.19, 4230, 321, 0.47);
+            thud(h, 165, 0.13);
+          };
+        },
+        deadeye() {
+          hiss(0, 1.2, 2300, 151, 0.3, 0.6);
+          repeat(3, (i) => {
+            tone(0.43 + i * 0.24, 0.078, 2190, 2050, 0.056);
+            thud(h * (0.64 + 0.09 * i), 272, 0.197);
+          });
+          return () => {
+            blade(h, 3.55);
+            thud(h + 0.047, 159, 0.345);
+            tone(h + 0.19, 0.52, 1670, 1437, 0.061);
+          };
+        },
+        gravity() {
+          tone(0.06, 0.8, 515, 39, 0.143, "sawtooth");
+          repeat(2, (i) => hiss(0.37 + 0.23 * i, 0.49, 5100, 190, 0.31, 0.29));
+          return () => {
+            tone(h, 0.51, 109, 31, 0.39);
+            lock(h, 1.15);
+            hiss(h + 0.11, 0.26, 713, 227, 0.56);
+          };
+        },
+        vortex() {
+          repeat(6, (i) =>
+            tone(
+              0.09 + i * 0.187,
+              0.33,
+              225 + i * 93,
+              92,
+              0.092,
+              "sawtooth",
+              0.07,
+            ),
+          );
+          hiss(0.43, 0.86, 288, 1819, 0.41, 0.65);
+          return () => {
+            boom(h, 0.96, 0.69, 0.63);
+            tone(h, 0.43, 1527, 37, 0.126, "triangle");
+          };
+        },
+        singularity() {
+          charge(1.62, 33, 401);
+          repeat(5, (i) =>
+            tone(
+              0.1 + i * 0.23,
+              0.88,
+              1640 - i * 248,
+              36,
+              0.077,
+              "triangle",
+              0.24,
+            ),
+          );
+          return () => {
+            tone(h, 0.87, 64, 27, 0.51);
+            boom(h + 0.072, 0.72, 0.73, 0.75);
+            hiss(h + 0.19, 0.42, 230, 3350, 0.48);
+          };
+        },
+        press() {
+          repeat(2, (i) => {
+            lock(0.033 + i * 0.48, 2.46);
+            hiss(0.15 + i * 0.45, 0.32, 240, 4310, 0.44, 0.25);
+          });
+          return () => {
+            thud(h, 95, 0.49);
+            lock(h, 1.83);
+            tone(h + 0.08, 0.35, 416, 233, 0.139, "triangle");
+          };
+        },
+        boulder() {
+          thud(0.29, 143, 0.321);
+          tone(0.28, 0.8, 396, 55, 0.17, "triangle");
+          hiss(0.46, 0.61, 3010, 373, 0.32, 0.43);
+          return () => {
+            boom(h, 1.13, 0.55, 0.61);
+            repeat(5, (i) => thud(h + 0.072 * i, 186 - i * 13, 0.17));
+          };
+        },
+        barrage() {
+          repeat(12, (i) => {
+            const t = h * (0.38 + i * 0.026);
+            hiss(t, 0.24, 4500, 300, 0.28);
+            tone(t, 0.13, 512 - i * 17, 89, 0.11);
+          });
+          return () =>
+            repeat(6, (i) =>
+              boom(h + 0.083 * i, 1.95 - i * 0.161, 0.342, 0.43),
+            );
+        },
+        sickle() {
+          blade(0.18, 1.56);
+          tone(0.46, 0.61, 405, 2830, 0.115, "triangle", 0.34);
+          hiss(0.68, 0.35, 8700, 732, 0.47);
+          return () => {
+            blade(h, 1.33);
+            tone(h, 0.61, 1771, 1712, 0.087);
+          };
+        },
+        orbit() {
+          repeat(3, (i) => {
+            tone(0.11 + i * 0.23, 0.61, 1341 - i * 185, 236, 0.088, "triangle");
+            blade(0.4 + i * 0.181, 2.09);
+          });
+          return () => {
+            repeat(3, (i) =>
+              tone(h + i * 0.12, 0.25, 2940 - i * 460, 126, 0.11),
+            );
+            hiss(h, 0.44, 1750, 98, 0.48);
+          };
+        },
+        eclipse() {
+          repeat(4, (i) =>
+            tone(
+              0.04 + i * 0.14,
+              1.24,
+              224 + i * 137,
+              162,
+              0.076,
+              "sine",
+              0.76,
+            ),
+          );
+          hiss(1.12, 0.68, 6500, 205, 0.533, 0.57);
+          return () => {
+            thud(h, 147, 0.36);
+            repeat(6, (i) =>
+              tone(h + 0.068 * i, 0.45, 900 + i * 109, 309, 0.081, "triangle"),
+            );
+          };
+        },
+        fang() {
+          lock(0.08, 1.22);
+          repeat(5, (i) =>
+            tone(0.31 + i * 0.13, 0.31, 177 + i * 42, 64, 0.086, "sawtooth"),
+          );
+          return () => {
+            thud(h, 111, 0.467);
+            repeat(3, (i) => blade(h + 0.066 * i, 1.27 + i * 0.32));
+          };
+        },
+        sunspot() {
+          charge(0.93, 186, 1481);
+          tone(0.89, 0.52, 771, 96, 0.168, "sawtooth");
+          hiss(0.87, 0.49, 3900, 741, 0.52);
+          return () => {
+            tone(h, 0.56, 437, 44, 0.32);
+            boom(h, 1.57, 0.54, 0.48);
+            hiss(h + 0.14, 0.42, 5740, 290, 0.47);
+          };
+        },
+        cataclysm() {
+          repeat(5, (i) =>
+            tone(
+              0.15 + i * 0.25,
+              0.94,
+              71 + i * 23,
+              1060 - i * 171,
+              0.077,
+              "triangle",
+              0.68,
+            ),
+          );
+          hiss(1.23, 0.89, 251, 7340, 0.59, 0.54);
+          tone(1.52, 0.64, 1024, 62, 0.139, "sawtooth");
+          return () => {
+            repeat(5, (i) => {
+              boom(h + i * 0.09, 1.71 - i * 0.228, 0.39, 0.49);
+              thud(h + i * 0.09, 204 - i * 33, 0.22);
+            });
+            tone(h, 0.86, 84, 33, 0.36);
+          };
+        },
         saber() {
           tone(0, 0.43, 105, 960, 0.15, "triangle", 0.15);
           blade(h * 0.62, 1.6);
@@ -4909,6 +5886,11 @@
         "　SP 上限 " +
         u.spMax +
         "</p><small>" +
+        u.w
+          .slice(0, 2)
+          .map((w) => w.n)
+          .join(" · ") +
+        "<br>" +
         (lv < 5
           ? "Lv.5 解锁「" + pilotInfo(i).finisher + "」"
           : "已解锁「" + pilotInfo(i).finisher + "」") +
@@ -5813,7 +6795,9 @@
           (d >= v.hp
             ? "预计击破！"
             : w
-              ? "反击伤害 " + damage(active, w, v)
+              ? battleWeapon({ ...v, hp: v.hp - d }, w).n +
+                "反击 " +
+                damage(active, w, v)
               : "无法反击"),
       );
     }
@@ -5909,6 +6893,11 @@
       榴弹: [1020, "#aaff55", "grenade"],
       震荡锤: [1240, "#ffe077", "hammer"],
       湮灭炮: [1710, "#fc3379", "voidBeam"],
+      ...Object.fromEntries(
+        Object.values(loadouts)
+          .flat()
+          .map(([name, ...cue]) => [name, cue]),
+      ),
     };
     const clamp = (x) => Math.max(0, Math.min(x, 1));
     const ease = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
@@ -7090,7 +8079,8 @@
         this.heat = heat;
         this.counter = counter;
         [this.hit, this.color, this.move] = shots[w.n];
-        this.special = w.c === 35 || (u.model ?? u.i) === 7;
+        this.special =
+          w.c === 35 || finisherNames.has(w.n) || (!u.skin && u.i === 7);
         this.duration =
           this.hit + (this.special ? 880 : 625) + (v.hp ? 0 : 290);
       }
@@ -7384,7 +8374,18 @@
             { stride: -ev, arm: recoil * 0.4 },
             v.hp ? 1 : 1 - ease(a / 0.23),
           );
-        this[this.move]();
+        if (!u.skin || a <= 0.36) this[this.move]();
+        else {
+          // Fade debris and secondary projectiles into the guard pose.
+          const fade = ease((a - 0.36) / 0.18);
+          if (fade < 1) {
+            c.save();
+            c.globalAlpha *= 1 - fade;
+            this[this.move]();
+            c.restore();
+          }
+          this.actor(u, 150, 288, 0, {}, fade);
+        }
         if (!dodged) {
           groundImpact(this.scene, c, a, power);
           this.burst(630, 276, a / 0.42, color, power);
@@ -7445,7 +8446,7 @@
         text(w.n, 26, 457, 29, color);
         text(
           u.name + "   /   " + u.pilot + (this.heat ? "   热血" : ""),
-          176,
+          Math.max(176, 44 + 29 * w.n.length),
           456,
           19,
         );
@@ -7480,6 +8481,919 @@
           ease((this.t - start) / (end - start)) *
           (1 - ease((this.a - 0.12) / 0.41))
         );
+      }
+      // Deterministic effects. Time before contact is normalized to the
+      // weapon's hit frame. Recoil, debris and fade use seconds after contact.
+      beat(start, end = 1) {
+        return ease((this.t - start) / (end - start));
+      }
+      local(x, y, angle, draw, alpha = 1) {
+        const c = this.c;
+        c.save();
+        c.translate(x, y);
+        c.rotate(angle);
+        c.globalAlpha *= clamp(alpha);
+        draw();
+        c.restore();
+      }
+      crystal(x, y, a, r, k = this.color) {
+        this.local(x, y, a, () => {
+          this.fill(k, 0, -0.27 * r, r, 0, 0, 0.27 * r, -0.46 * r, 0);
+          this.fill("#fff", 0, -0.21 * r, 0.89 * r, 0, -0.32 * r, 0);
+          this.line([-0.46 * r, 0, 0, 0.27 * r, r, 0], "#dfffff", 1);
+        });
+      }
+      debris(count, size, gravity = 180, k = this.color) {
+        const q = this.a;
+        if (!this.damage || q < 0 || q > 0.54) return;
+        for (let i = 0; i < count; i++) {
+          const a = i * 2.4,
+            dist = (1 - Math.exp(-q * 5)) * (74 + ((i * 23) % 116));
+          this.crystal(
+            631 + Math.cos(a) * dist,
+            281 + Math.sin(a) * dist + gravity * q * q,
+            a + q * 5,
+            size * (1 - q / 0.54) * (1 + (i % 3) * 0.33),
+            k,
+          );
+        }
+      }
+      portal(x, y, r, n, angle, k = this.color, ratio = 1) {
+        if (r < 1) return;
+        this.ring(x, y, r, k, 2, ratio);
+        this.ring(x, y, r * 0.78, k, 1, ratio);
+        for (let i = 0; i < n; i++) {
+          let a = angle + (tau * i) / n;
+          this.crystal(
+            x + Math.cos(a) * r,
+            y + Math.sin(a) * r * ratio,
+            a,
+            r * 0.18,
+            k,
+          );
+        }
+      }
+      flight(path, q, width, k = this.color) {
+        if (q <= 0 || q > 1.36) return;
+        const tail = Math.max(0, q - 0.36),
+          head = Math.min(1, q);
+        this.ribbon((p) => path(tail + (head - tail) * p), width, k);
+        this.ribbon(
+          (p) => path(tail + (head - tail) * p),
+          width * 0.36,
+          "#ffffff",
+        );
+        if (q > 1) return;
+        const [x, y] = path(q),
+          [X, Y] = path(q - 0.005);
+        this.glow(x, y, width * 2, k);
+        this.crystal(x, y, Math.atan2(y - Y, x - X), width * 1.6, k);
+      }
+      // White Night: lance thrust, refracting shot and a rising ice field.
+      icePick() {
+        const d = this.advance(0.22, 0.94),
+          x = 149 + 305 * d,
+          e = this.advance(0.65, 0.99);
+        this.pose(
+          x,
+          288 - 44 * Math.sin(d * Math.PI),
+          0.19 * d,
+          e,
+          0.8 * d,
+          d * 0.66,
+        );
+        for (let i = -1; i <= 1; i++)
+          this.crystal(
+            x + 66 + 35 * e,
+            288 + i * 22,
+            -i * 0.13,
+            (i ? 42 : 80) * e + 8,
+          );
+        this.debris(13, 14);
+      }
+      prism() {
+        const t = this.t,
+          q = this.advance(0.08, 0.65);
+        this.pose(152, 288, 0, 0.62 * q);
+        this.gun(191, 281, -0.29 * q, 103);
+        this.crystal(412, 216, 1.57, 64 * q);
+        this.charge(288, 253, this.advance(0.14, 0.66) * 0.67);
+        if (t > 0.61 && this.a < 0.18) {
+          this.ray(288, 253, 412, 216, 7 * q);
+          for (let i = -1; i <= 1; i++) {
+            const y = 216 + i * 29,
+              e = this.beat(0.74);
+            this.ray(412, y, 412 + 228 * e, y + (278 + i * 15 - y) * e, 6 * q);
+          }
+        }
+        this.debris(10, 8, -210);
+      }
+      glacier() {
+        const d = this.advance(0.13, 0.66),
+          q = this.a,
+          t = this.t;
+        this.pose(145, 288 - 74 * d, -0.12 * d, d, -d);
+        this.portal(158, 211, 92 * d, 8, t * 2);
+        for (let i = 0; i < 11; i++) {
+          const x = 248 + i * 41,
+            s =
+              this.beat(0.44 + i * 0.046, 0.59 + i * 0.046) *
+              (1 - ease((q - 0.22) / 0.39));
+          if (!s) continue;
+          const h = (58 + 13 * i + 34 * Math.sin(i * 2.4)) * s,
+            w = (16 + 1.1 * i) * s;
+          const dx = h * (0.14 + 0.2 * Math.sin(i * 4));
+          this.local(x, 358 + (i % 3) * 7, 0, () => {
+            this.fill(
+              "#3270bc",
+              -w,
+              0,
+              -w * 0.68,
+              -h * 0.42,
+              dx,
+              -h,
+              w,
+              -h * 0.27,
+              w * 0.63,
+              0,
+            );
+            this.fill(
+              "#69e0ff",
+              -w,
+              0,
+              -w * 0.68,
+              -h * 0.42,
+              dx,
+              -h,
+              0,
+              -h * 0.21,
+            );
+            this.fill("#dcfcff", dx, -h, 0, -h * 0.21, w, -h * 0.27);
+            this.line(
+              [-w, 0, -w * 0.68, -h * 0.42, dx, -h, w, -h * 0.27],
+              "#e5ffff",
+              2,
+            );
+            this.crystal(-w * 0.42, -h * 0.15, -2.02, h * 0.36, "#65cfff");
+          });
+          this.glow(x, 355, 38 * s);
+        }
+        if (q >= 0 && this.damage)
+          this.portal(640, 273, 109 * (1 - ease(q / 0.52)), 6, -t);
+        this.debris(28, 22);
+      }
+      piston() {
+        const d = this.advance(0.14, 0.76),
+          x = 150 + 303 * d,
+          e = this.advance(0.77, 1);
+        this.pose(x, 289, 0.16 * d, e, d, d * 0.49);
+        for (let i = -1; i <= 1; i++) {
+          this.ray(x + 47, 293 + 16 * i, x + 52 + 117 * e, 293 + 16 * i, 13);
+          this.ring(x + 55 + 110 * e, 293 + 16 * i, 10, this.color, 4, 0.72);
+        }
+        if (d > 0.42 && this.a < 0.2)
+          this.bolt(x + 10, 225, x + 62 + 109 * e, 285);
+      }
+      whip() {
+        let q = this.advance(0.18, 1);
+        this.pose(147, 288, 0.13 * q, 0.8 * q);
+        let x = 207,
+          y = 302;
+        for (let i = 1; i <= 17; i++) {
+          const p = i / 17,
+            X = 207 + 434 * q * p,
+            Y =
+              302 -
+              20 * p -
+              104 * Math.sin(p * 6.28 - this.t * 6) * Math.sin(p * Math.PI) * q;
+          this.line([x, y, X, Y], "#454868", 10);
+          this.ray(x, y, X, Y, 4);
+          this.ring(X, Y, 5, "#ffed85", 2);
+          x = X;
+          y = Y;
+        }
+        this.spark(x, y, 23 * q);
+        if (this.a > 0 && this.a < 0.29 && this.damage)
+          this.bolt(630, 185, 640, 366);
+      }
+      storm() {
+        const q = this.advance(0.09, 0.59),
+          t = this.t;
+        this.pose(151, 288, -0.1, q, q * 0.5);
+        for (let i = 0; i < 4; i++) {
+          const x = 130 + i * 155;
+          this.ring(x, 122, 96 * q, this.color, 4, 0.19);
+          if (t > 0.43 && this.a < 0.32) this.bolt(151, 229, x, 122, i);
+          if (t > 0.78 + i * 0.05 && this.a < 0.43)
+            this.bolt(
+              x,
+              120,
+              565 + 42 * i,
+              120 + 240 * this.beat(0.78 + i * 0.05, 1),
+              i + 5,
+            );
+        }
+        if (this.a > 0 && this.damage)
+          this.ring(
+            630,
+            356,
+            this.a * 420,
+            this.color,
+            6 * (1 - ease(this.a / 0.61)),
+            0.23,
+          );
+      }
+      scissors() {
+        const d = this.advance(0.1, 0.85),
+          s = this.advance(0.62, 1),
+          x = 150 + 311 * d;
+        this.pose(
+          x,
+          288 + 21 * Math.sin(Math.PI * d),
+          -0.12 * d,
+          d,
+          -d,
+          d * 0.68,
+        );
+        for (const j of [-1, 1]) {
+          this.sword(x + 49, 288 + j * 39, j * (0.8 - 1.18 * s), 148, 12);
+          this.sweep(
+            x + 49,
+            288 + j * 39,
+            0.81 * j,
+            j * (0.8 - 1.18 * s),
+            152,
+            22 * s,
+          );
+        }
+      }
+      butterfly(x, y, r, angle) {
+        this.local(x, y, angle, () => {
+          for (const j of [-1, 1]) {
+            this.fill(
+              this.color,
+              0,
+              0,
+              -r,
+              -0.9 * r * j,
+              -r * 0.2,
+              -r * j,
+              r * 0.7,
+              -0.3 * r * j,
+              r,
+              -r * j,
+              r * 1.3,
+              -0.32 * r * j,
+            );
+            this.line(
+              [-r * 0.55, -r * 0.76 * j, 0.14 * r, -r * 0.32 * j, 0, 0],
+              "#fff",
+              1.8,
+            );
+          }
+          this.glow(0, 0, r * 0.7, "#ffffff");
+        });
+      }
+      bits() {
+        const q = this.advance(0.09, 0.58);
+        this.pose(151, 288 - 30 * q, 0.08 * q, q);
+        for (let i = 0; i < 4; i++) {
+          const x = 154 + (152 + (i % 2) * 101) * q,
+            y = 262 + (-132 + 70 * i) * q;
+          this.butterfly(x, y, 17 * q, this.t * 3 + i);
+          if (this.t > 0.57 + i * 0.065 && this.a < 0.12) {
+            const e = this.beat(0.57 + i * 0.065);
+            this.ray(x, y, x + (642 - x) * e, y + (284 - y) * e, 6 * q);
+          }
+        }
+      }
+      swarm() {
+        const q = this.advance(0.2, 0.78),
+          t = this.t;
+        this.pose(151, 288 - 78 * q, 0, q, -q);
+        this.portal(624, 279, 105 * q, 6, -t * 4, "#e785ff");
+        for (let j = 0; j < 22; j++) {
+          const a = j * 2.4 + 5 * t,
+            d = this.beat(0.29 + (j % 5) * 0.08),
+            r = (1 - this.beat(0.73)) * 113 + 20 + Math.max(this.a, 0) * 230;
+          const x = 150 + 484 * d + Math.cos(a) * r,
+            y = 229 + 54 * d + Math.sin(a) * r * 0.8;
+          this.butterfly(x, y, (11 + 6 * Math.sin(a * 3)) * q, a);
+        }
+        this.debris(17, 11, -180);
+      }
+      lance() {
+        const q = this.advance(0.19, 0.98),
+          x = 152 + 232 * q;
+        this.pose(x, 288, 0.16 * q, q, q, q);
+        this.local(x + 51, 294, -1.21 * (1 - q), () => {
+          this.line([-57, 0, 185, 0], "#171a35", 15);
+          this.ray(-56, 0, 185, 0, 4);
+          this.crystal(173, 0, 0, 54);
+          this.ring(0, 0, 28, gold, 5, 1.3);
+        });
+        for (let i = 0; i < 3; i++)
+          this.ring(
+            x + 89 + i * 48,
+            286,
+            52 * q - i * 11,
+            this.color,
+            3,
+            0.38,
+            1.57,
+          );
+      }
+      quarrel() {
+        const d = this.advance(0.08, 0.62),
+          t = this.t;
+        this.pose(145, 288, 0.12 * d, d);
+        this.line([278, 208, 223, 279, 278, 350], this.color, 12 * d + 0.1);
+        for (let i = -1; i <= 1; i++) {
+          const q = (t - 0.45 - i * 0.063) / (0.55 - i * 0.063);
+          this.flight(
+            (p) => [
+              234 + p * 399,
+              278 + i * (17 + 112 * Math.sin(Math.PI * p)),
+            ],
+            q,
+            12,
+          );
+        }
+      }
+      execution() {
+        const t = this.t,
+          d = this.advance(0.36, 0.94),
+          x = 151 + 328 * d,
+          y = 288 - 151 * Math.sin(Math.PI * d);
+        this.pose(x, y, 0.16 * d, d, -d, d * 0.8);
+        const a = -2.01 + 2.6 * this.beat(0.74, 1.09);
+        this.sword(x + 49, y, a, 157, 21);
+        this.sweep(x + 49, y, -2.1, a, 153, 65 * d);
+        if (t > 0.63 && this.a < 0.43)
+          this.sweep(
+            590,
+            251,
+            -2.1,
+            2.6 * this.beat(0.62, 1.11),
+            121,
+            42 * d,
+            "#fff1af",
+          );
+        this.debris(12, 16);
+      }
+      chakram() {
+        const d = this.advance(0.13, 0.96),
+          x = 151 + 284 * d;
+        this.pose(x, 288, -0.23 * d, d, d, d * 0.75);
+        this.portal(x + 69, 267, 117 * d, 12, this.t * 11);
+        this.sweep(x + 69, 267, this.t * 11 - 3, this.t * 11, 110, 32 * d);
+      }
+      sunbow() {
+        const d = this.advance(0.12, 0.75),
+          x = 252 - 71 * d * (1 - this.beat(0.67, 0.74));
+        this.pose(148, 288, -0.1 * d, d);
+        this.sweep(213, 278, -1.12, 1.12, 99, 17 * d);
+        this.line([255, 189, x, 278, 255, 367], "#fff8cf", 2 * d + 0.01);
+        const z = x + 464 * this.beat(0.72);
+        if (this.a < 0.09) {
+          this.ray(z - 20, 278, z + 100, 278, 9);
+          this.crystal(z + 91, 278, 0, 27);
+        }
+        this.debris(10, 15);
+      }
+      sunrise() {
+        const d = this.advance(0.13, 0.69),
+          q = this.advance(0.71, 1);
+        this.pose(144, 288 - 64 * d, 0, d, -d);
+        this.portal(413, 171, 96 * d, 12, -this.t * 2);
+        this.glow(413, 171, 125 * d);
+        for (let i = -2; i <= 2; i++) {
+          const x = 415 + 44 * i,
+            y = 171 - 9 * i * i;
+          this.ray(
+            x,
+            y,
+            x + (219 - 31 * i) * q,
+            y + (123 + 9 * i * i) * q,
+            20 * q,
+          );
+        }
+        if (this.a >= 0 && this.damage)
+          this.portal(
+            630,
+            290,
+            152 * ease(this.a / 0.51) * (1 - ease(this.a / 0.75)),
+            8,
+            this.t * 3,
+          );
+      }
+      anchor() {
+        const d = this.advance(0.2, 1),
+          x = 207 + 394 * d,
+          y = 282 - 128 * Math.sin(d * Math.PI);
+        this.pose(144, 288, -0.12 * d, d);
+        for (let i = 1; i <= 20; i++) {
+          let p = i / 20;
+          this.ring(
+            207 + (x - 207) * p,
+            292 + (y - 292) * p + 28 * Math.sin(Math.PI * p),
+            12 * d,
+            i % 2 ? "#aec9e2" : this.color,
+            4,
+            i % 2 ? 0.34 : 0.72,
+            -0.3,
+          );
+        }
+        this.local(x, y, 6.28 * d, () => {
+          this.ray(-34, 0, 22, 0, 11);
+          this.sweep(0, 0, -1.48, 1.48, 34, 15);
+          for (let s of [-1, 1]) this.crystal(0, 34 * s, 3, 16);
+        });
+      }
+      torpedo() {
+        const q = this.advance(0.06, 0.55);
+        this.pose(146, 288 - 47 * q, -0.12 * q, q, -q);
+        for (let i = 0; i < 4; i++)
+          this.ring(254 + i * 81, 299, 58 * q, this.color, 2, 0.4, 1.57);
+        this.rocket(
+          (p) => [205 + 432 * p, 274 + 74 * Math.sin(p * Math.PI)],
+          (this.t - 0.29) / 0.71,
+          this.color,
+          1.6,
+        );
+        this.debris(15, 9, -240);
+      }
+      tidefall() {
+        const t = this.t,
+          d = this.advance(0.24, 0.95),
+          x = -67 + 678 * d;
+        this.pose(141, 288 - 58 * d, -0.17 * d, d);
+        for (let i = 0; i < 10; i++) {
+          const X = x - 35 * i,
+            Y = 253 + 9 * i + 11 * Math.sin(t * 11 + i);
+          this.fill(
+            i % 2 ? "#0667baab" : "#06b7edd1",
+            X - 91,
+            380,
+            X - 41,
+            Y - 93,
+            X + 26,
+            Y - 69,
+            X + 8,
+            Y - 32,
+            X + 43,
+            380,
+          );
+          this.sweep(X, Y, -3.05, 0.52, 83, 25, "#49dfff");
+          this.sweep(X, Y, -2.7, 0.15, 84, 12, "#fff");
+        }
+        this.debris(26, 17, -300);
+      }
+      falcon() {
+        const d = this.advance(0.14, 1);
+        this.pose(
+          145 + 436 * d,
+          288 - 141 * Math.sin(d * Math.PI),
+          tau * this.beat(0.14, 1),
+          -d,
+          1.7 * d,
+          d * 0.74,
+        );
+        this.sweep(this.x, this.y, -3, 6.29 * d, 92, 23 * d);
+      }
+      windmill() {
+        const d = this.advance(0.1, 0.6),
+          t = this.t;
+        this.pose(151, 288 - 65 * d, 0.23 * d, d, d);
+        for (let j of [-1, 1]) {
+          const q = clamp((t - 0.32 - j * 0.09) / (0.68 - j * 0.09)),
+            x = 192 + 439 * q,
+            y = 245 + 39 * q + 104 * j * Math.sin(q * Math.PI);
+          if (this.a < 0.18)
+            this.local(x, y, 18 * t * j, () => {
+              for (let i = 0; i < 3; i++) {
+                this.c.rotate(tau / 3);
+                this.fill(this.color, -5, 0, -9, -38, 10, -23, 4, 4);
+                this.line([-9, -38, 10, -23, 4, 4], "#fff", 2);
+              }
+              this.ring(0, 0, 34, this.color, 2);
+            });
+        }
+      }
+      cyclone() {
+        const d = this.advance(0.2, 0.93),
+          s = this.advance(0.46, 1);
+        const path = (p) => [
+          136 + 502 * p,
+          270 - 101 * Math.sin(p * 3.14) + 61 * Math.sin(p * 15.7),
+        ];
+        const [x, y] = path(0.82 * d);
+        this.pose(x, y, -0.18 * d, d, d, d);
+        this.ribbon((p) => path(p * s), 28 * d);
+        for (let i = 0; i < 12; i++)
+          this.ring(
+            612 + 21 * Math.sin(this.t * 16 + i),
+            360 - i * 20,
+            (43 + 7 * i) * s,
+            this.color,
+            4,
+            0.24,
+            -0.16,
+          );
+        this.debris(20, 9, -320);
+      }
+      bulwark() {
+        const d = this.advance(0.32, 1),
+          x = 150 + 356 * d;
+        this.pose(x, 288, -0.07 * d, 0.8 * d, 0, d * 0.34);
+        const q = this.advance(0.05, 0.46);
+        this.local(x + 72, 282, 0.07 * d, () => {
+          this.fill(
+            "#132d55",
+            0,
+            -80,
+            39,
+            -64,
+            39,
+            55,
+            0,
+            83,
+            -12,
+            39,
+            -12,
+            -40,
+          );
+          for (let j = -2; j <= 2; j++) this.ray(0, j * 29, 37, j * 26, 12 * q);
+          this.ring(21, 0, 90 * q, this.color, 5, 0.43, 1.57);
+        });
+        this.debris(9, 14);
+      }
+      rivets() {
+        this.pose(150 - 9 * Math.sin(49 * this.t), 288, 0, 0.6);
+        for (let i = 0; i < 6; i++) {
+          const q = (this.t - 0.19 - 0.112 * i) / 0.25,
+            y = 261 + 33 * (i % 2);
+          this.gun(194, y, 0, 83, 0.72);
+          if (q > 0 && q < 0.5) this.spark(280, y, 28);
+          if (q >= 0 && q < 1.34) {
+            const x = 279 + 344 * Math.min(q, 1);
+            this.ray(x - 24, y, x + 18, y, 8);
+            this.line([x - 19, y - 7, x - 19, y + 7], gold, 6);
+          }
+        }
+      }
+      upheaval() {
+        const d = this.advance(0.35, 0.78);
+        this.pose(148, 288 + 26 * d, 0.12 * d, d);
+        this.ring(206, 354, 140 * d, this.color, 5, 0.17);
+        for (let j = 0; j < 9; j++) {
+          const e =
+              this.beat(0.51 + j * 0.05, 0.61 + j * 0.05) *
+              (1 - ease((this.a - 0.18) / 0.45)),
+            x = 228 + j * 50,
+            h = (50 + 16 * j) * e;
+          this.fill(
+            "#394457",
+            x - 25,
+            370,
+            x - 32,
+            355 - h,
+            x + 5,
+            331 - h,
+            x + 26,
+            364 - h,
+            x + 35,
+            370,
+          );
+          this.fill(
+            "#829ab1",
+            x + 5,
+            331 - h,
+            x + 26,
+            364 - h,
+            x + 35,
+            370,
+            x + 11,
+            357,
+          );
+          this.ray(x - 28, 355 - h, x + 5, 331 - h, 6 * e);
+          if (e > 0.05) this.glow(x, 353, 51 * e);
+        }
+        this.debris(22, 13, 447, "#a2b6cb");
+      }
+      drawcut() {
+        const d = this.advance(0.6, 1),
+          x = 148 + d * 379;
+        this.pose(x, 288 + 20 * (1 - d), 0.29 * d, d, -d, d);
+        this.sword(x + 27, 308, -3 + 2.81 * d, 137, 10);
+        this.ray(103, 342, 115 + 594 * d, 344 - 104 * d, 9 * d);
+      }
+      wavecut() {
+        const d = this.advance(0.22, 0.7),
+          x = 205 + 362 * this.beat(0.48);
+        this.pose(148, 288, -0.12 * d, d);
+        this.sword(202, 278, -1.63 + 2.72 * d, 119);
+        for (let i = 0; i < 3; i++)
+          this.sweep(x - i * 35, 272, -1.4, 1.4, 94 + i * 5, (27 - 8 * i) * d);
+      }
+      thousand() {
+        const d = this.advance(0.28, 0.86);
+        this.pose(143 + 345 * d, 288 - 23 * d, 0.22 * d, d, d, d);
+        for (let i = 0; i < 7; i++) {
+          const z =
+            this.beat(0.44 + 0.08 * i, 0.52 + 0.08 * i) *
+            (1 - ease((this.a - 0.08) / 0.38));
+          this.local(627, 272, i * 2.39, () => {
+            this.ray(
+              -155,
+              0,
+              -155 + 333 * z,
+              0,
+              8 * z,
+              i % 2 ? this.color : "#fff5ae",
+            );
+            this.spark(-155 + 333 * z, 0, 15 * z);
+          });
+        }
+        this.debris(18, 11);
+      }
+      talon() {
+        const d = this.advance(0.18, 0.91),
+          x = 148 + 352 * d;
+        this.pose(x, 288 - 81 * Math.sin(d * 3.14), 0.68 * d, d, -d, d * 0.61);
+        for (let j = 0; j < 3; j++)
+          this.sweep(
+            x + 31,
+            280 + j * 17,
+            -2.2,
+            -2.2 + 3.34 * this.beat(0.57, 1.14),
+            116,
+            11 * d,
+          );
+      }
+      scope(x, y, r, q, k = this.color) {
+        this.ring(x, y, r, k, 2);
+        for (let j = 0; j < 4; j++)
+          this.local(x, y, (j * tau) / 4 + q, () => {
+            this.line([r * 0.36, 0, r + 26, 0], k, 2);
+            this.line([r * 0.82, -8, r * 0.82, 8], k, 3);
+          });
+      }
+      silencer() {
+        const d = this.advance(0.13, 0.78);
+        this.pose(143, 288, 0.1 * d, d);
+        this.gun(176, 282, 0, 158, 0.89);
+        this.scope(636, 281, 95 - 54 * d, 1.57 * d);
+        this.flight((p) => [302 + p * 343, 282], (this.t - 0.88) / 0.12, 9);
+        if (this.t > 0.88 && this.a < 0.23) this.ray(302, 282, 635, 282, 2 * d);
+      }
+      deadeye() {
+        const d = this.advance(0.24, 0.76);
+        this.pose(139, 288, 0, d, -d);
+        for (let i = 0; i < 25; i++)
+          oval(
+            this.c,
+            "#72dacc2a",
+            ((i * 107 + this.t * 293) % 996) - 98,
+            211 + Math.sin(i) * 114,
+            103 * d,
+            38 * d,
+          );
+        for (let i = -1; i <= 1; i++) {
+          const x = 197 + 139 * Math.abs(i),
+            y = 265 + i * 116;
+          if (i) this.actor(this.u, x, y, 0, { arm: d }, 0.62 * d);
+          this.scope(629, 276, (75 + 29 * i) * d, this.t * 2 + i);
+          if (this.t > 0.73 + 0.09 * i && this.a < 0.17)
+            this.ray(x + 38, y, 632, 277, 6 * d);
+        }
+        this.debris(13, 8, -270);
+      }
+      gravity() {
+        const d = this.advance(0.14, 0.74),
+          q = this.advance(0.67, 1);
+        this.pose(151, 288 - 45 * d, 0, d);
+        for (let j of [-1, 1]) {
+          const y = 277 + j * (124 - 79 * q);
+          this.bolt(198, 250, 206 + 371 * d, y, j);
+          this.sweep(204 + 385 * d, y, -j * 0.45, j * 2.62, 59, 24 * d);
+          this.crystal(207 + 385 * d, y, -j * 1.57, 64 * q);
+        }
+      }
+      vortex() {
+        const d = this.advance(0.18, 0.81);
+        this.pose(144, 288 - 34 * d, 0, d);
+        for (let i = 0; i < 4; i++) {
+          const a = this.t * 14 + (i * tau) / 4;
+          this.ribbon(
+            (p) => [
+              176 + 461 * p * d,
+              264 + p * 18 + Math.sin(a + p * 9.1) * 54 * (1 - p * d),
+            ],
+            17 * d,
+            i % 2 ? this.color : "#cb92ff",
+          );
+        }
+        this.portal(173 + 454 * d, 275, 56 * d, 9, this.t * 6);
+      }
+      singularity() {
+        const d = this.advance(0.25, 0.78),
+          t = this.t,
+          s = this.beat(0.8);
+        this.pose(141, 288 - 67 * d, -0.12 * d, d);
+        const x = 393 + 240 * s,
+          y = 217 + 61 * s,
+          r = d * (98 - 81 * s);
+        this.glow(x, y, r * 2.2);
+        for (let i = 0; i < 7; i++)
+          this.ribbon(
+            (p) => {
+              const a = t * 9 + p * 4 + (i * tau) / 7,
+                R = (r + 126 * p) * d;
+              return [x + R * Math.cos(a), y + R * Math.sin(a) * 0.61];
+            },
+            12 * d,
+            i % 2 ? "#52baff" : this.color,
+          );
+        oval(this.c, "#030317", x, y, r, r);
+        this.ring(x, y, r, "#ddcaff", 4);
+        if (this.a >= 0 && this.damage)
+          for (let j = 0; j < 3; j++)
+            this.ring(
+              x,
+              y,
+              460 * this.a - j * 23,
+              this.color,
+              10 * d,
+              0.57,
+              j * 1.03,
+            );
+      }
+      press() {
+        const d = this.advance(0.22, 0.74),
+          q = this.advance(0.74, 1);
+        this.pose(157, 288, 0, d);
+        for (let j of [-1, 1]) {
+          const y = 264 + (117 - 83 * q) * j,
+            x = 209 + 397 * d;
+          this.line([206, 272 + j * 45, x - 135 * d, y, x, y], "#27395e", 26);
+          this.ray(212, 277 + j * 45, x - 135 * d, y, 7);
+          B(this.c, x - 60, y - 17, 133, 34, "#8595b4");
+          for (let i = -2; i <= 2; i++)
+            this.line(
+              [x + i * 22, y - 12, x + 12 + i * 22, y + 12],
+              this.color,
+              10,
+            );
+        }
+        this.debris(12, 8, 380);
+      }
+      boulder() {
+        const q = this.beat(0.26),
+          x = 204 + 425 * q,
+          y = 271 - 160 * Math.sin(q * Math.PI);
+        this.pose(139, 288, -0.13 * Math.sin(Math.PI * q), q);
+        this.gun(186, 267, -0.62, 94, 1.31);
+        if (this.a < 0.11)
+          this.local(x, y, q * 8, () => {
+            this.fill(
+              "#394567",
+              -33,
+              -11,
+              -16,
+              -33,
+              19,
+              -27,
+              39,
+              5,
+              12,
+              34,
+              -22,
+              26,
+            );
+            this.fill("#bdc9d7", -33, -11, -16, -33, 19, -27, 6, -7);
+            this.line([-22, 24, 6, -7, 19, -27], this.color, 6);
+            this.ring(0, 0, 39, this.color, 3);
+          });
+        this.debris(17, 17, 399, "#a6b6d7");
+      }
+      barrage() {
+        const d = this.advance(0.17, 0.5);
+        this.pose(150, 288, 0, d);
+        for (let i = 0; i < 12; i++) {
+          const x = 148 + (i % 2 ? 57 : -57),
+            y = 231 + 23 * Math.floor(i / 2);
+          const q = (this.t - 0.38 - i * 0.026) / 0.334;
+          this.rocket(
+            (p) => [
+              x + p * (624 - x),
+              y + p * (275 - y) - (79 + ((i * 13) % 112)) * Math.sin(p * 3.14),
+            ],
+            q,
+            i % 2 ? this.color : "#ff6331",
+            0.86,
+          );
+        }
+      }
+      sickle() {
+        const d = this.advance(0.25, 0.93),
+          x = 156 + 314 * d,
+          a = -1.7 + 2.34 * this.beat(0.58, 1.08);
+        this.pose(x, 288 - 42 * d, 0.14 * d, d, -d, d * 0.7);
+        this.local(x + 41, 254, a, () => {
+          this.ray(-35, 0, 152, 0, 7, "#b9bbf9");
+          this.sweep(79, 1, -0.65, 2.13, 83, 27);
+          this.sweep(79, 1, -0.71, 1.98, 98, 8, "#ffe6ff");
+        });
+      }
+      orbit() {
+        const d = this.advance(0.08, 0.47);
+        this.pose(147, 288 - 33 * d, 0, d);
+        for (let i = 0; i < 3; i++) {
+          const p = this.beat(0.31 + 0.09 * i),
+            a = (i * tau) / 3 + this.t * 8;
+          const x = 150 + 480 * p + 95 * Math.cos(a) * (1 - p),
+            y = 250 + p * 28 + 117 * Math.sin(a) * (1 - p);
+          this.sweep(x, y, a, a + 4.98, 39, 16 * d);
+          this.ring(x, y, 31 * d, "#e9b2ff", 2);
+        }
+      }
+      eclipse() {
+        const d = this.advance(0.16, 0.62),
+          e = this.advance(0.68, 1);
+        this.pose(149, 288 - 73 * d, 0, d);
+        this.glow(549, 212, 159 * d, "#ffc566");
+        oval(this.c, "#fff3d3", 549, 212, 81 * d, 81 * d);
+        oval(this.c, "#100830", 370 + 179 * e, 212, 79 * d, 79 * d);
+        this.portal(549, 212, 98 * d, 7, -this.t * 2);
+        for (let i = 0; i < 7; i++) {
+          const a = (i * tau) / 7 - this.t * 2,
+            x = 549 + Math.cos(a) * 98,
+            y = 212 + Math.sin(a) * 98;
+          this.ray(x, y, x + (636 - x) * e, y + (282 - y) * e, e * 7);
+        }
+        this.debris(24, 8, -125);
+      }
+      fang() {
+        const d = this.advance(0.21, 0.82),
+          q = this.advance(0.72, 1);
+        this.pose(155 + d * 287, 288, 0.22 * d, d, d, d * 0.83);
+        for (let j of [-1, 1]) {
+          const y = 282 + (143 - q * 102) * j;
+          this.sweep(432 + d * 176, y, 0.24 * j, -3.34 * j, 72, 28 * d);
+          for (let i = -2; i <= 2; i++)
+            this.crystal(
+              432 + d * 176 + i * 28,
+              y - j * 38,
+              -j * 1.57,
+              (34 + i * i * 6) * d,
+            );
+        }
+      }
+      sunspot() {
+        const t = this.t,
+          q = this.advance(0.17, 0.65),
+          e = this.advance(0.64, 1);
+        this.pose(144, 288 - 44 * q, -0.17 * e, q);
+        for (let i = 0; i < 5; i++) {
+          const a = t * 4 + (i * tau) / 5,
+            x = 173 + Math.cos(a) * 101,
+            y = 239 + Math.sin(a) * 101;
+          this.ray(x, y, 307, 254, 6 * q);
+          this.glow(x, y, 29 * q);
+        }
+        this.glow(307, 254, 81 * q);
+        this.ray(307, 254, 307 + 349 * e, 254 + 32 * e, 61 * e);
+      }
+      cataclysm() {
+        const d = this.advance(0.14, 0.59),
+          q = this.advance(0.69, 1),
+          t = this.t;
+        this.pose(143, 288 - 63 * d, -0.14 * d, d);
+        this.portal(479, 139, 184 * d, 12, t * 2, this.color, 0.27);
+        this.portal(479, 139, 133 * d, 8, -t * 3, gold, 0.27);
+        for (let i = 0; i < 10; i++) {
+          const x = 340 + i * 30,
+            y = 137 + Math.sin(i) * 33;
+          this.ray(
+            x,
+            y,
+            x + (625 - x) * q,
+            y + (279 - y) * q,
+            13 * q,
+            i % 2 ? this.color : gold,
+          );
+        }
+        this.ray(481, 139, 481 + 153 * q, 139 + 149 * q, 65 * q);
+        if (this.a >= 0 && this.damage)
+          for (let i = 0; i < 5; i++)
+            this.burst(
+              512 + i * 50,
+              319 - i * 8,
+              (this.a - i * 0.057) * 2,
+              i % 2 ? gold : this.color,
+              1.2,
+            );
       }
       saber() {
         const d = this.advance(0.23, 0.9),
@@ -8166,9 +10080,15 @@
           );
         }
         c.save();
-        c.translate(159 + t * 100, 443);
+        // Center the cut-in on each visor, including the floating cores.
+        const focusY =
+          { abyss: 1, core0: 0, core1: 3, core2: 5, tide: 4.5, ally: 6 }[
+            u.skin
+          ] ?? 5;
+        const zoom = u.skin ? 24 : 31;
+        c.translate(159 + t * 100, u.skin ? 260 + focusY * zoom : 443);
         c.rotate(-0.13);
-        c.scale(31, 31);
+        c.scale(zoom, zoom);
         robot(c, u, -16, -15, false, { arm: 0.2 });
         c.restore();
         this.fill("#071024f5", 307, 156, 808, 98, 808, 271, 402, 318);
@@ -8232,11 +10152,28 @@
       previewIndex = 0;
     // Build the catalog from deployed equipment without touching the current roster.
     const arsenal = (() => {
-      const demos = new Map();
-      for (let i = 0; i < chapters.length; i++)
-        for (const u of deploy(i, newTeam(4)))
-          if (!demos.has(u.i)) demos.set(u.i, u);
-      const cast = [...demos.values()].sort((a, b) => a.i - b.i);
+      const basic = new Map();
+      for (let i = 0; i < 12; i++)
+        for (const u of basicDeploy(i, newTeam(4), []))
+          if (!basic.has(u.i)) basic.set(u.i, u);
+      const cast = [...basic.values()].sort((a, b) => a.i - b.i);
+      for (const key of Object.keys(recruits)) {
+        const profile = newTeam(4);
+        enroll(profile, key, 4);
+        cast.push(extraUnit(3, profile));
+      }
+      for (const [chapter, phase] of [
+        [19, 0],
+        [25, 0],
+        [25, 1],
+        [25, 2],
+      ]) {
+        const boss = deploy(chapter, newTeam(4), { ...freshOps(), phase }).find(
+          (u) => u.core,
+        );
+        boss.w.push(battleWeapon({ ...boss, hp: 1 }, boss.w[1]));
+        cast.push(boss);
+      }
       return cast.flatMap((u) =>
         u.w.map((w) => ({ u, w, v: u.bad ? cast[2] : cast[4] })),
       );
@@ -8267,6 +10204,19 @@
 
       $("demoNumber").textContent =
         number(previewIndex) + " / " + arsenal.length;
+      $("chassis").value = u.name;
+      $("equipment").innerHTML = arsenal
+        .map(({ u: actor, w }, i) =>
+          actor.name === u.name
+            ? '<option value="' +
+              i +
+              '">' +
+              (w.c === 35 || finisherNames.has(w.n) ? "★ " : "") +
+              w.n +
+              "</option>"
+            : "",
+        )
+        .join("");
       $("equipment").value = previewIndex;
       cancelPreview = playDuel(
         duel,
@@ -8278,25 +10228,21 @@
       .map(([key, name]) => '<option value="' + key + '">' + name + "</option>")
       .join("");
     $("scene").onchange = () => demo(previewIndex);
-    $("equipment").innerHTML = arsenal
-      .map(
-        ({ u, w }, i) =>
-          '<option value="' +
-          i +
-          '">' +
-          u.name +
-          "　" +
-          w.n +
-          (w.c === 35 ? " ★" : "") +
-          "</option>",
-      )
+    $("chassis").innerHTML = [...new Set(arsenal.map(({ u }) => u.name))]
+      .map((name) => "<option>" + name + "</option>")
       .join("");
+    $("chassis").onchange = (e) =>
+      demo(arsenal.findIndex(({ u }) => u.name === e.target.value));
     $("equipment").onchange = (e) => demo(Number(e.target.value));
     $("watch").onclick = () => {
       if (!busy) {
         theater.showModal();
         battleMusic(true);
-        demo(previewIndex);
+        const selected =
+          active?.skin && arsenal.findIndex(({ u }) => u.skin === active.skin);
+        demo(
+          Number.isInteger(selected) && selected >= 0 ? selected : previewIndex,
+        );
       }
     };
     $("closeShow").onclick = () => theater.close();
@@ -8312,6 +10258,7 @@
     let skip = false;
     const wait = (n) => new Promise((r) => setTimeout(r, n));
     async function strike(u, v, w, counter = false) {
+      w = battleWeapon(u, w);
       const before = v.hp,
         heat = u.effects.heat;
       u.en -= w.c;
@@ -8638,7 +10585,13 @@
         .filter((u) => !u.candidate)
         .sort((u, v) => dist(u, base) - dist(v, base))[0];
       if (!v) return;
-      const gun = { n: "狙击炮", p: 860, min: 1, d: 30, c: 0 };
+      const gun = {
+        n: loadouts.ally[round % 3 === 0 ? 2 : 1][0],
+        p: 860,
+        min: 1,
+        d: 30,
+        c: 0,
+      };
       const ally = {
         ...base,
         name: "雾鸦",
@@ -8721,6 +10674,9 @@
         notes.push(
           "护送车 " + ops.train + " HP · " + Math.min(6, round) + "/6",
         );
+      const boss = team(true).find((u) => u.core);
+      const special = boss && bossFinisher(boss);
+      if (special) notes.push("★ " + special + " 已启动");
       if (stage.abyss)
         notes.push(
           "断能 " +
@@ -8808,6 +10764,19 @@
         );
       if (ops.support)
         notes.push("沈岚已就位，每个敌方回合开始时自动狙击一次。");
+      if (stage.abyss || stage.finale) {
+        const boss = team(true).find((u) => u.core);
+        if (boss)
+          notes.push(
+            boss.name +
+              " · " +
+              loadouts[boss.skin].map(([n]) => n).join(" / ") +
+              "。耐久降至一半时，攻击与反击变为必杀技。" +
+              (stage.abyss ? "双塔断能后无法使用。" : ""),
+          );
+      }
+      if (ops.support || (stage.finale && crew.story.ally))
+        notes.push("雾鸦每逢第 3、6、9 等回合改用必杀技「雾海猎杀」。");
       const personnel = crew.pilots
         .slice(3)
         .map((q) => recruits[q.key][0])

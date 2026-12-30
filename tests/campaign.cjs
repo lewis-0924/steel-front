@@ -45,8 +45,8 @@ vm.runInNewContext(
   const terrains = new Set(chapters.flatMap(c => [...c.map.join("")]));
   assert.deepEqual(terrains, new Set(Object.keys(names)));
   for (const {u} of arsenal) {
-    if (seen.has(u.i)) continue;
-    seen.add(u.i);
+    if (seen.has(u.skin??u.i)) continue;
+    seen.add(u.skin??u.i);
     const points = [];
     const record = (...coords) => {
       assert.ok(coords.every(Number.isFinite));
@@ -59,8 +59,8 @@ vm.runInNewContext(
     assert.ok(points.length, u.name);
     forms.add(JSON.stringify(points));
   }
-  assert.equal(forms.size, 8);
-  console.log("9 种地形和 8 款机体造型通过");
+  assert.equal(forms.size, 22);
+  console.log("9 种地形和 22 款机体造型通过");
   // All nine backdrops must be reachable from walkable squares. A shore
   // substitutes for grass only, not a bridge, road or other terrain.
   const firstMap = terrain, reachable = new Set();
@@ -98,7 +98,55 @@ vm.runInNewContext(
   for (let i = 0; i < chapters.length; i++)
     for (const unit of deploy(i, newTeam(4)))
       for (const w of unit.w) weapons.add(w.n);
-  assert.equal(weapons.size, 19);
+  // Each new family must be present outside the preview as well.
+  const veteran = newTeam(4);
+  for(const [key, kit] of Object.entries(loadouts)){
+    assert.equal(kit.length,3);
+    if(key in recruits && key!=="ally"){
+      enroll(veteran,key,4);
+      const index = veteran.pilots.length-1;
+      const unit = extraUnit(index,veteran);
+      assert.equal(unit.skin,key);
+      assert.deepEqual(unit.w.map(w=>w.n),kit.map(row=>row[0]));
+      assert.equal(unit.w[2].c,35);
+      veteran.pilots[index].xp=399;
+      assert.equal(extraUnit(index,veteran).w.length,2);
+      veteran.pilots[index].xp=400;
+      unit.w.forEach(w=>weapons.add(w.n));
+    }
+  }
+  for(const [i,phase] of [[19,0],[25,0],[25,1],[25,2]]){
+    const boss=deploy(i,veteran,{...freshOps(),phase}).find(u=>u.core);
+    assert.ok(boss);
+    for(const w of boss.w){
+      assert.equal(battleWeapon(boss,w),w);
+      const final=battleWeapon({...boss,hp:boss.max/2},w);
+      assert.equal(final.n,loadouts[boss.skin][2][0]);
+      assert.deepEqual({...final,n:w.n},w);
+      weapons.add(w.n);
+      weapons.add(final.n);
+    }
+    if(i===19){
+      configureBoss(boss,chapters[i],{...freshOps(),cut:3});
+      assert.equal(battleWeapon({...boss,hp:1},boss.w[0]),boss.w[0]);
+    }
+  }
+  const sky=deploy(18,veteran).find(u=>u.core);
+  assert.equal(battleWeapon({...sky,hp:1},sky.w[0]),sky.w[0]);
+  for (const [chapter,contact] of Object.entries(contacts)) {
+    const enemy=deploy(Number(chapter)-1,newTeam(4)).find(u=>u.candidate);
+    assert.deepEqual(enemy.w.map(w=>w.n),loadouts[contact.key].slice(0,2).map(row=>row[0]));
+  }
+  const originalFight=fight;
+  const oldLevel=level;
+  level=14;ops.support=true;
+  const support=[];
+  fight=async (u,v,w)=>{ support.push(w.n); weapons.add(w.n) };
+  for(round=1;round<=3;round++) await airSupport();
+  assert.deepEqual(support,["消音长铳","消音长铳","雾海猎杀"]);
+  round=1;level=oldLevel;delete ops.support;fight=originalFight;
+  assert.equal(weapons.size, 61);
+  assert.equal(arsenal.length,61);
   assert.deepEqual(new Set(arsenal.map(a => a.w.n)), weapons);
   assert.equal(new Set(arsenal.map(a => shots[a.w.n][2])).size, weapons.size);
   const unmodified = JSON.stringify([units, crew, arsenal]);
@@ -136,7 +184,7 @@ vm.runInNewContext(
   assert.equal(launches.size, weapons.size);
   assert.equal(hits.size, weapons.size);
   assert.equal(JSON.stringify([units, crew, arsenal]), unmodified);
-  console.log("19 种武器演出与音效、反击、必闪和击破通过");
+  console.log("61 种武器演出与音效、反击、必闪和击破通过");
   // Replay every chapter through the serialized representation, including
   // selection, provisional moves and predictions, before committing an action.
   function cycle() {
