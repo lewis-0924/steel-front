@@ -623,7 +623,7 @@
     </div>
     <p id="slotFoot">
       按 S
-      打开此面板。我方操作时可手动存档，刷新会接续最近的自动档。切换关卡、重开或战斗结束会清空自动档，手动档保留在本浏览器中。
+      打开此面板。我方操作和选择反击时可手动存档，刷新会接续最近的自动档。切换关卡、重开或战斗结束会清空自动档，手动档保留在本浏览器中。
     </p>
   </dialog>
   <dialog id="missions">
@@ -1147,6 +1147,250 @@
       </div>
     </div>
   </dialog>
+  <style>
+    #reaction {
+      width: min(550px, 96vw);
+      max-height: 95dvh;
+      padding: 18px;
+      overflow: auto;
+    }
+    #reaction h2 {
+      font-size: 19px;
+    }
+    #reaction .duelist {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      background: #0a1c31;
+      border: 1px solid #30516a;
+      border-left: 3px solid #64dffc;
+      border-radius: 7px;
+      padding: 9px;
+      margin: 10px 0;
+    }
+    #reaction .threat {
+      border-left-color: #ff856c;
+    }
+    #reaction canvas {
+      width: 57px;
+      height: 57px;
+      flex-shrink: 0;
+    }
+    #raid {
+      color: #ffa38a;
+    }
+    #defender {
+      color: #85ecef;
+    }
+    #reaction p,
+    #reaction small {
+      display: block;
+      font-size: 13px;
+      margin: 3px 0;
+      line-height: 1.5;
+    }
+    #reaction #danger {
+      color: #ffda80;
+    }
+    #reaction #danger.risk {
+      color: #ff947f;
+    }
+    #reaction button {
+      padding: 9px 11px;
+      font-size: 14px;
+    }
+    #counters {
+      display: grid;
+      gap: 6px;
+      margin: 7px 0 12px;
+    }
+    #counters button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: right;
+      line-height: 1.45;
+    }
+    #counters span:first-child {
+      text-align: left;
+      color: #90edff;
+      min-width: 5.6em;
+    }
+    #counters button.recommended {
+      border-color: #57bedb;
+      background: #154968;
+    }
+    #counters span + span {
+      font-size: 13px;
+    }
+    #counters small {
+      font-size: 11px;
+      margin: 0;
+    }
+    #responses {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 6px;
+    }
+    #responses button {
+      color: #ffdb87;
+      padding: 10px 2px;
+    }
+    #responses small {
+      font-size: 12px;
+    }
+    #reaction .caption {
+      font-size: 12px;
+      color: #adbed6;
+    }
+    #reaction .bottom {
+      border-top: 1px solid #304a62;
+      margin-top: 11px;
+      padding-top: 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #reaction #goAuto {
+      color: #a9e7ff;
+    }
+    #defend:focus-visible,
+    #reaction button:focus-visible {
+      outline: 2px solid #ffd573;
+    }
+    #tactical {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 6px 0;
+    }
+    #tactical b {
+      color: #ffdb79;
+      font-size: 14px;
+    }
+    #trait,
+    #respond {
+      font-size: 13px;
+      color: #99ebfc;
+      padding: 5px 7px;
+    }
+    #respond {
+      width: 100%;
+      margin: 6px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #respond b {
+      color: #ffdf86;
+    }
+    #tactical .link {
+      font-size: 12px;
+      color: #72edcc;
+    }
+    #line {
+      white-space: pre-line;
+    }
+    #tactical:empty {
+      display: none;
+    }
+    #traitDetail {
+      max-width: min(92vw, 480px);
+    }
+    #traitDetail p {
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    @media (max-width: 760px) {
+      #tactical {
+        gap: 3px;
+      }
+      #trait,
+      #respond,
+      #tactical b {
+        font-size: 11px;
+      }
+      #trait,
+      #respond {
+        padding: 4px;
+      }
+      #reaction {
+        padding: 12px;
+      }
+      #reaction canvas {
+        width: 42px;
+        height: 42px;
+      }
+      #reaction .duelist {
+        gap: 7px;
+        padding: 7px;
+        margin: 7px 0;
+      }
+      #reaction #counters button {
+        padding: 6px 8px;
+      }
+      #reaction p,
+      #counters span + span,
+      #reaction small {
+        font-size: 12px;
+      }
+      #reaction #responses small {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <dialog id="traitDetail" class="system" aria-labelledby="abilityName">
+    <div class="row">
+      <h2 id="abilityName"></h2>
+      <button id="closeTrait">返回</button>
+    </div>
+    <p id="abilityDesc"></p>
+    <hr />
+    <h2>气力与必杀</h2>
+    <p>
+      出击气力 100，上限 150。出手 +5，造成伤害 +5，击破再 +5，受伤
+      +5。友军击破敌机 +2，新回合 +5。
+    </p>
+    <p>
+      每 10 点额外气力提升 4% 伤害。Lv.5 解锁必杀技，需要 110 气力和 35
+      EN，使用不消耗气力。
+    </p>
+  </dialog>
+  <dialog id="reaction" class="system" aria-labelledby="reactTitle">
+    <div class="row">
+      <h2 id="reactTitle">敌机来袭</h2>
+      <button id="reactSave">存读档</button>
+    </div>
+    <div class="duelist threat">
+      <canvas id="redUnit" width="32" height="32"></canvas>
+      <div>
+        <b id="raid"></b>
+        <p id="incoming"></p>
+        <small id="danger"></small>
+      </div>
+    </div>
+    <div class="duelist">
+      <canvas id="blueUnit" width="32" height="32"></canvas>
+      <div>
+        <b id="defender"></b>
+        <p id="reactions"></p>
+      </div>
+    </div>
+    <div class="row">
+      <b>选择反击武器</b><span class="caption">伤害为普通 / 暴击</span>
+    </div>
+    <div id="counters"></div>
+    <div id="responses">
+      <button id="defend">防御<small id="shieldValue"></small></button>
+      <button id="evade">回避<small id="evadeValue"></small></button>
+      <button id="hold">不反击<small>保留 EN</small></button>
+    </div>
+    <div class="row bottom">
+      <span class="caption">防御和回避均放弃本次反击</span
+      ><button id="goAuto">改为自动反击</button>
+    </div>
+  </dialog>
   <main>
     <header>
       <canvas id="logo" width="26" height="18" style="max-width: 52px"></canvas>
@@ -1189,6 +1433,7 @@
           <div id="objective"></div>
           <p><small>失败条件</small></p>
           <p id="loseText">基地失守或我军全灭</p>
+          <button id="respond" title="切换手动或自动反击"></button>
           <button id="hangarBtn"><span>整备</span><b id="funds"></b></button>
         </div>
         <div class="box" id="panel">
@@ -1198,6 +1443,7 @@
           </div>
           <div id="stats"></div>
           <div id="growth"></div>
+          <div id="tactical"></div>
           <div id="cmd"></div>
         </div>
         <button id="end">结束我方回合　≫</button>
@@ -3168,6 +3414,8 @@
     }
     surface("map", 512, 320);
     surface("pic", 32, 32, 8);
+    surface("redUnit", 32, 32, 5);
+    surface("blueUnit", 32, 32, 5);
     surface("face", 32, 32, 8);
     function gradient(c, y, h, ...colors) {
       let g = c.createLinearGradient(0, y, 0, y + h);
@@ -5721,6 +5969,10 @@
         return;
       }
       impact();
+      if (duel.critical) {
+        thud(h + 0.04, 121, 0.24);
+        tone(h + 0.03, 0.28, 1440, 640, 0.12);
+      }
       if (!duel.v.hp) {
         boom(h + 0.11, 1.19, 0.68, 0.78);
         repeat(5, (i) => thud(h + 0.11 + 0.065 * i, 236 - 32 * i, 0.18));
@@ -5894,7 +6146,11 @@
         (lv < 5
           ? "Lv.5 解锁「" + pilotInfo(i).finisher + "」"
           : "已解锁「" + pilotInfo(i).finisher + "」") +
-        "</small>";
+        " · 气力 110</small><p>" +
+        traits[trait(u)][0] +
+        "　" +
+        traits[trait(u)][1] +
+        "</p>";
       $("skills").textContent = arts
         .map(
           (a, j) =>
@@ -5979,9 +6235,10 @@
     // Store both the pre-sortie team and current rewards. Rebuild weapons on load.
 
     const slotKey = (id) => "steel-front-battle-v1-" + id;
-    function snapshot(enemyFrom = null) {
+    function snapshot(enemyFrom = tactics.incoming?.index ?? null) {
       const state = {
-        version: 3,
+        version: 4,
+        tactics: clone(tactics),
         ops: clone(ops),
         home: clone(home),
         crew: clone(crew),
@@ -5990,15 +6247,33 @@
         round,
         time: Date.now(),
         enemyFrom,
-        units: units.map(({ x, y, hp, en, used, sp, effects }) => ({
-          sp,
-          effects: { ...effects },
-          x,
-          y,
-          hp,
-          en,
-          used: !!used,
-        })),
+        units: units.map(
+          ({
+            x,
+            y,
+            hp,
+            en,
+            used,
+            sp,
+            effects,
+            will = 100,
+            frozen = 0,
+            chained = false,
+            guarded = false,
+          }) => ({
+            will,
+            frozen,
+            chained,
+            guarded,
+            sp,
+            effects: { ...effects },
+            x,
+            y,
+            hp,
+            en,
+            used: !!used,
+          }),
+        ),
       };
       if (enemyFrom === null) {
         state.player = {
@@ -6020,7 +6295,7 @@
       const int = (x, max) => Number.isSafeInteger(x) && x >= 0 && x <= max;
       if (
         !s ||
-        ![1, 2, 3].includes(s.version) ||
+        ![1, 2, 3, 4].includes(s.version) ||
         !int(s.level, chapters.length - 1) ||
         !int(s.time, 8640000000000000) ||
         !int(s.round, Number.MAX_SAFE_INTEGER) ||
@@ -6042,7 +6317,7 @@
         ["support", "aided", "handled"].some(
           (k) => state[k] !== undefined && typeof state[k] !== "boolean",
         ) ||
-        (s.version === 3 &&
+        (s.version >= 3 &&
           !state.legacy &&
           s.level >= 12 &&
           s.crew.pilots.length < 6) ||
@@ -6074,14 +6349,33 @@
       );
       if (chapter.hold && s.round > chapter.hold) return false;
       const inside = (p) => p && int(p.x, 15) && int(p.y, 9);
-      const walkable = (p) =>
-        inside(p) && !"w~".includes(chapter.map[p.y][p.x]);
+      const walkable = (p, u) =>
+        inside(p) && traversable(u, chapter.map[p.y][p.x]);
+      if (s.version === 4) {
+        const t = s.tactics;
+        if (
+          !t ||
+          !int(t.seed, 4294967295) ||
+          typeof t.manual !== "boolean" ||
+          (t.focus !== null &&
+            (!int(t.focus, roster.length - 1) || roster[t.focus].bad)) ||
+          (t.incoming !== null &&
+            (!t.incoming || !t.manual || s.enemyFrom === null))
+        )
+          return false;
+      }
       const occupied = new Set();
       if (!Array.isArray(s.units) || s.units.length !== roster.length)
         return false;
       for (const [j, u] of s.units.entries()) {
         if (
-          !walkable(u) ||
+          !walkable(u, roster[j]) ||
+          (s.version === 4 &&
+            (!int(u.will, 150) ||
+              u.will < 100 ||
+              !int(u.frozen, 2) ||
+              typeof u.chained !== "boolean" ||
+              typeof u.guarded !== "boolean")) ||
           (u.hp && roster[j].spawn > s.round) ||
           !int(u.hp, roster[j].max) ||
           !int(u.en, roster[j].enMax) ||
@@ -6120,6 +6414,21 @@
         (chapter.boss && !living.some((u) => bossTarget(u, chapter)))
       )
         return false;
+      if (s.version === 4 && s.tactics.incoming) {
+        const { index, victim, weapon } = s.tactics.incoming;
+        if (
+          index !== s.enemyFrom ||
+          !int(index, roster.length - 1) ||
+          !int(victim, roster.length - 1) ||
+          !roster[index].bad ||
+          roster[victim].bad ||
+          !s.units[index].hp ||
+          !s.units[victim].hp ||
+          !int(weapon, roster[index].w.length - 1) ||
+          !can(s.units[index], s.units[victim], roster[index].w[weapon])
+        )
+          return false;
+      }
       if (s.enemyFrom !== null)
         return (
           int(s.enemyFrom, roster.length) &&
@@ -6145,7 +6454,7 @@
         return false;
       if (
         p.origin !== null &&
-        (!walkable(p.origin) ||
+        (!walkable(p.origin, selected) ||
           ["move", "browse"].includes(p.mode) ||
           dist(p.origin, u) >
             selected.m + (s.version >= 2 && u.effects.speed ? 3 : 0) ||
@@ -6155,6 +6464,7 @@
       if (["aim", "confirm"].includes(p.mode)) {
         if (
           !int(p.weapon, selected.w.length - 1) ||
+          (s.version === 4 && u.will < specialCost(selected.w[p.weapon])) ||
           u.en < selected.w[p.weapon].c
         )
           return false;
@@ -6164,7 +6474,11 @@
             !int(p.target, roster.length - 1) ||
             !roster[p.target].bad ||
             !v.hp ||
-            !can(u, v, selected.w[p.weapon])
+            !can(
+              s.version < 4 ? { ...u, will: 110 } : u,
+              v,
+              selected.w[p.weapon],
+            )
           )
             return false;
         }
@@ -6197,7 +6511,7 @@
       $("storageWarning").textContent = message;
       $("storageWarning").hidden = !message;
     }
-    function checkpoint(enemyFrom = null) {
+    function checkpoint(enemyFrom = tactics.incoming?.index ?? null) {
       if (done || (enemyFrom === null && (busy || bad))) return;
       autoStatus(
         writeSlot(0, snapshot(enemyFrom))
@@ -6225,16 +6539,25 @@
         s.version === 1
           ? s.round > 1 || s.enemyFrom !== null || s.units.some((u) => u.used)
           : s.started;
-      s.units.forEach(({ x, y, hp, en, used, sp, effects }, i) =>
-        Object.assign(units[i], {
-          x,
-          y,
-          hp,
-          en,
-          used,
-          sp: sp ?? units[i].sp,
-          effects: s.version >= 2 ? { ...effects } : {},
-        }),
+      if (s.version === 4) tactics = clone(s.tactics);
+      s.units.forEach(
+        (
+          { x, y, hp, en, used, sp, effects, will, frozen, chained, guarded },
+          i,
+        ) =>
+          Object.assign(units[i], {
+            will: s.version < 4 ? (!units[i].bad ? 110 : 100) : will,
+            frozen: s.version < 4 ? 0 : frozen,
+            chained: s.version >= 4 && chained,
+            guarded: s.version >= 4 && guarded,
+            x,
+            y,
+            hp,
+            en,
+            used,
+            sp: sp ?? units[i].sp,
+            effects: s.version >= 2 ? { ...effects } : {},
+          }),
       );
       round = s.round;
       if (s.enemyFrom !== null) {
@@ -6292,7 +6615,7 @@
       );
     }
     function openArchive() {
-      if (busy || (!done && modal)) return;
+      if ((busy && !cancelResponse) || (!done && modal) || archive.open) return;
       $("archiveTitle").textContent = done ? "读取战局" : "战斗存档";
       showSlots();
       archive.showModal();
@@ -6333,7 +6656,9 @@
                 : data.player.origin
                   ? "　已移动"
                   : "")
-            : "敌方阶段";
+            : data.tactics?.incoming
+              ? "待选择反击"
+              : "敌方阶段";
           detail.textContent =
             status +
             "　敌军 " +
@@ -6407,10 +6732,20 @@
       $("acceptSlot").onclick = fn;
       $("cancelSlot").focus();
     }
+    $("reactSave").onclick = openArchive;
     $("archiveBtn").onclick = openArchive;
+    $("respond").onclick = () => {
+      if (busy || done || modal) return;
+      setManual(!tactics.manual);
+      render();
+      checkpoint();
+    };
+    $("closeTrait").onclick = () => $("traitDetail").close();
     $("closeArchive").onclick = () => archive.close();
     $("cancelSlot").onclick = () => showSlots();
     function prepareStage(profile = home, state = freshOps()) {
+      cancelResponse?.();
+      tactics = newTactics();
       ops = clone(state);
       crew = clone(profile);
       if (!ops.legacy) squad(crew, level);
@@ -6426,6 +6761,7 @@
         painted = level;
       }
       units = deploy(level, crew, ops);
+      for (const u of units) u.will = 100;
       $("chapter").innerHTML =
         "<b>第 " + number(level) + " 话</b>　" + stage.name;
       document.title = "钢铁战线 · " + stage.name;
@@ -6471,8 +6807,10 @@
             y = p.y + dy,
             t = tile(x, y),
             q = { x, y },
-            cost = p.cost + (t === "m" ? 3 : t === "f" ? 2 : 1);
-          if (land(x, y) && cost <= limit && !at(q) && !map.has(key(q)))
+            cost =
+              p.cost +
+              (trait(u) === "meteor" ? 1 : t === "m" ? 3 : t === "f" ? 2 : 1);
+          if (traversable(u, t) && cost <= limit && !at(q) && !map.has(key(q)))
             queue.push({ ...q, cost, path: p.path.concat(q) });
         }
       }
@@ -6480,28 +6818,376 @@
     }
     function can(u, v, w) {
       let d = dist(u, v);
-      return u.en >= w.c && d >= w.min && d <= w.d;
+      return !weaponBlock(u, w) && d >= w.min && d <= w.d;
     }
     function best(u, v) {
       return u.w.filter((w) => can(u, v, w)).sort((a, b) => b.p - a.p)[0];
     }
     function movement(u) {
-      return u.m + (u.effects.speed ? 3 : 0);
+      return iceLocked(u) ? 0 : u.m + (u.effects.speed ? 3 : 0);
     }
-    function damage(v, w, attacker) {
+    // One random stream per sortie. Rendering, AI evaluation and previews
+    // must never consume it. Each saved decision owns the next draw.
+    let tactics, cancelResponse;
+    function newTactics() {
+      let manual = true;
+      try {
+        manual = localStorage.getItem("steel-front-response") !== "auto";
+      } catch {}
+      return {
+        seed: Math.floor(Math.random() * 4294967296),
+        manual,
+        incoming: null,
+        focus: null,
+      };
+    }
+    function setManual(manual) {
+      tactics.manual = manual;
+      try {
+        localStorage.setItem(
+          "steel-front-response",
+          manual ? "manual" : "auto",
+        );
+      } catch {}
+    }
+    function roll(percent) {
+      tactics.seed = (Math.imul(tactics.seed, 1664525) + 1013904223) >>> 0;
+      return (tactics.seed / 4294967296) * 100 < percent;
+    }
+    const traits = {
+      falcon: ["极限反应", "耐久低于 30% 时，回避和暴击各提高 20 个百分点。"],
+      meteor: ["空中机动", "可进入水域。所有地形的移动消耗均为 1。"],
+      hammer: ["重装防御", "受到的最终伤害降低 20%。"],
+      snow: [
+        "冰冻",
+        "命中有 40% 概率锁住敌机移动，持续到下一敌方阶段结束。仍能攻击。",
+      ],
+      thunder: ["麻痹", "主动使用必杀技并命中后，敌方本次不能反击。"],
+      echo: ["分身", "敌方判定命中后，再有 20% 概率完全回避，预测已计入。"],
+      knight: [
+        "骑士精神",
+        "每回合一次，代替相邻友军承受致命伤害。黑骑士可能被击破。",
+      ],
+      dawn: ["光辉修复", "我方回合开始时，为相邻友军恢复其最大耐久的 10%。"],
+      tide: [
+        "深海适应",
+        "可进入水域。在水中攻击伤害提高 20%，受到伤害降低 20%。",
+      ],
+      wing: ["侦察", "自身及两格内友军命中率提高 10 个百分点，不叠加。"],
+      guard: ["援护防御", "相邻友军受到伤害降低 20%，不叠加。"],
+      flash: ["连续攻击", "主动击破敌机后可再行动一次，每回合限一次。"],
+    };
+    function trait(u) {
+      return u && !u.bad && !u.npc
+        ? u.skin || ["falcon", "meteor", "hammer"][u.i]
+        : null;
+    }
+    const water = (t) => t === "~" || t === "w";
+    const traversable = (u, t) =>
+      !!t && (!water(t) || ["meteor", "tide"].includes(trait(u)));
+    const submerged = (u) => trait(u) === "tide" && water(tile(u.x, u.y));
+    const nearby = (u, k, r = 1) =>
+      team(false).find((q) => q !== u && trait(q) === k && dist(q, u) <= r);
+    const limitBreak = (u) => trait(u) === "falcon" && u.hp * 10 < u.max * 3;
+    const morale = (u) => u?.will ?? 100;
+    const specialCost = (w) => (w.c === 35 ? 110 : 0);
+    const iceLocked = (u) => u.frozen > 0;
+    function gain(u, n) {
+      if (!u.bad && !u.npc && u.hp) u.will = Math.min(150, morale(u) + n);
+    }
+    function odds(u, v, w, response = "") {
+      const melee = w.d === 1,
+        distance = dist(u, v);
+      const terrain = tile(v.x, v.y);
+      const cover = { m: 9, f: 8, c: 6, h: 6 }[terrain] || 0;
+      const recon =
+        trait(u) === "wing" || (!u.bad && nearby(u, "wing", 2)) ? 10 : 0;
+      const baseRate =
+        (u.bad ? 84 : 94) +
+        (melee ? 5 : 0) +
+        (w.c === 35 ? 4 : 0) +
+        recon -
+        Math.max(0, distance - 2) * 2 -
+        cover -
+        (limitBreak(v) ? 20 : 0);
+      const aim = v.effects.dodge
+        ? 0
+        : Math.max(
+            5,
+            Math.min(100, baseRate) - (response === "evade" ? 40 : 0),
+          );
+      const hit = trait(v) === "echo" ? aim * 0.8 : aim;
+      const crit = (u.bad ? 5 : 9) + (melee ? 4 : 0) + (limitBreak(u) ? 20 : 0);
+      return { aim, hit: Math.round(hit * 10) / 10, crit: hit ? crit : 0 };
+    }
+    function damage(v, w, attacker, response = "", critical = false) {
       if (!w || v.effects.dodge) return 0;
-      const terrainFactor =
-        { f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1;
-      const amount = Math.max(
+      const terrain = { f: 0.8, c: 0.8, h: 0.7, m: 0.7 }[tile(v.x, v.y)] || 1;
+      const boost = 1 + (morale(attacker) - 100) * 0.004;
+      const power =
+        w.p *
+        boost *
+        (attacker?.effects.heat ? 2 : 1) *
+        (submerged(attacker) ? 1.2 : 1);
+      const armor =
+        (trait(v) === "hammer" || submerged(v) ? 0.8 : 1) *
+        (!v.bad && nearby(v, "guard") ? 0.8 : 1);
+      const result = Math.max(
         1,
         Math.round(
-          (w.p * (attacker?.effects.heat ? 2 : 1) * terrainFactor - v.armor) *
-            (v.effects.wall ? 0.5 : 1),
+          (power * terrain - v.armor) *
+            armor *
+            (v.effects.wall ? 0.5 : 1) *
+            (response === "defend" ? 0.5 : 1) *
+            (critical ? 1.5 : 1),
         ),
       );
-      return ops.spare && v.candidate
-        ? Math.min(Math.max(0, v.hp - 1), amount)
-        : amount;
+      return ops.spare && v.candidate ? Math.min(v.hp - 1, result) : result;
+    }
+    function buffs(u) {
+      if (!trait(u)) return "";
+      const list = [];
+      if (limitBreak(u)) list.push("极限反应");
+      if (submerged(u)) list.push("深海强化");
+      if (nearby(u, "wing", 2)) list.push("侦察");
+      if (nearby(u, "guard")) list.push("援护防御");
+      if (protection(u, u.hp)) list.push("骑士援护");
+      return list.join(" · ");
+    }
+    function protection(v, d) {
+      if (v.bad || d < v.hp) return null;
+      const shield = nearby(v, "knight");
+      return shield && !shield.guarded ? shield : null;
+    }
+    function weaponBlock(u, w) {
+      if (u.en < w.c) return "能量不足";
+      if (morale(u) < specialCost(w)) return "气力不足，需 110";
+      return "";
+    }
+    function roundTraits() {
+      const healer = team(false).find((u) => trait(u) === "dawn");
+      for (const u of team(false)) {
+        gain(u, 5);
+        u.chained = u.guarded = false;
+        if (healer && u !== healer && dist(u, healer) === 1 && u.hp < u.max) {
+          const healed = Math.min(u.max - u.hp, Math.ceil(u.max * 0.1));
+          u.hp += healed;
+          logEvent("光辉修复 · " + u.name + " HP +" + healed);
+        }
+      }
+      for (const u of team(true)) if (u.frozen) u.frozen--;
+    }
+    function predict(u, v, w, response = "") {
+      const { hit, crit } = odds(u, v, w, response),
+        normal = damage(v, w, u, response),
+        fatal = damage(v, w, u, response, true);
+      return {
+        hit,
+        crit,
+        normal,
+        fatal,
+        guard: protection(v, normal) || protection(v, fatal),
+      };
+    }
+    function statsLine(p) {
+      return (
+        "命中 " +
+        p.hit +
+        "%　暴击 " +
+        p.crit +
+        "%　伤害 " +
+        p.normal +
+        " / " +
+        p.fatal
+      );
+    }
+    function showForecast() {
+      const v = target,
+        p = predict(active, v, weapon);
+      const remaining = { ...v, hp: Math.max(1, v.hp - p.normal) };
+      let w = best(v, active);
+      const lines = [
+        weapon.n + " → " + v.name + "　HP " + v.hp + "　" + statsLine(p),
+      ];
+      if (p.normal >= v.hp) lines.push("命中可击破");
+      else if (p.fatal >= v.hp) lines.push("暴击可击破");
+      if (ops.spare && v.candidate) lines.push("留手");
+      if (trait(active) === "thunder" && weapon.c === 35)
+        lines.push("命中麻痹");
+      if (w) {
+        const r = predict(remaining, active, w);
+        lines.push(
+          "若能反击 · " +
+            battleWeapon(remaining, w).n +
+            "　" +
+            statsLine(r) +
+            (r.guard ? "　骑士援护" : ""),
+        );
+      } else lines.push("无法反击");
+      const first = lines.shift();
+      say("战斗预测　普通 / 暴击", first + "\n" + lines.join("　"));
+    }
+    function responsePrompt(u, v, w, i) {
+      const request = {
+        index: i,
+        victim: units.indexOf(v),
+        weapon: u.w.indexOf(w),
+      };
+      tactics.incoming = request;
+      checkpoint(i);
+      const dialog = $("reaction"),
+        hit = predict(u, v, w);
+      $("raid").textContent =
+        u.name + " · " + battleWeapon(u, w).n + "　HP " + u.hp;
+      $("defender").textContent = v.name + "　HP " + v.hp + " / " + v.max;
+      $("incoming").textContent = statsLine(hit);
+      $("reactions").textContent =
+        "距离 " + dist(u, v) + " 格　 EN " + v.en + "　气力 " + morale(v);
+      const hint = hit.guard
+        ? "黑骑士可代受致命伤"
+        : v.effects.dodge
+          ? "必闪已生效"
+          : hit.normal >= v.hp
+            ? "普通命中可击破我机"
+            : hit.fatal >= v.hp
+              ? "警告 · 暴击可能致命"
+              : "反击须在受击后存活";
+      const links = buffs(v);
+      $("danger").textContent =
+        hint + (links && !hit.guard ? " · " + links : "");
+      $("danger").className = hit.fatal >= v.hp ? "risk" : "";
+      for (const [id, a] of [
+        ["redUnit", u],
+        ["blueUnit", v],
+      ]) {
+        const c = ctx(id);
+        c.clearRect(0, 0, 32, 32);
+        robot(c, a, 0, 0, a.bad);
+      }
+      const counters = $("counters");
+      counters.replaceChildren();
+      return new Promise((resolve) => {
+        function choose(action) {
+          if (!cancelResponse) return;
+          cancelResponse = null;
+          dialog.close();
+          tactics.incoming = null;
+          resolve(action);
+        }
+        cancelResponse = () => choose(null);
+        for (const gun of v.w) {
+          const b = document.createElement("button"),
+            block = weaponBlock(v, gun) || (!can(v, u, gun) ? "射程外" : "");
+          b.disabled = !!block;
+          b.innerHTML =
+            "<span>" +
+            gun.n +
+            "<small>" +
+            gun.c +
+            " EN</small></span><span>" +
+            (block || statsLine(predict(v, u, gun))) +
+            "</span>";
+          if (!block && gun === best(v, u)) b.className = "recommended";
+          b.onclick = () => choose(gun);
+          counters.append(b);
+        }
+        const guard = predict(u, v, w, "defend");
+        $("shieldValue").textContent =
+          "伤害 " + guard.normal + " / " + guard.fatal;
+        $("evadeValue").textContent =
+          "被命中 " + odds(u, v, w, "evade").hit + "%";
+        for (const id of ["defend", "evade", "hold"])
+          $(id).onclick = () => choose(id);
+        $("goAuto").onclick = () => {
+          setManual(false);
+          choose("auto");
+        };
+        dialog.oncancel = (e) => e.preventDefault();
+        dialog.showModal();
+        dialog.scrollTop = 0;
+        (counters.querySelector?.(".recommended") || $("defend")).focus?.({
+          preventScroll: true,
+        });
+      });
+    }
+    // Compare attacks and movement-only orders in the same scoring pass.
+    // Finishing a target outweighs chip damage. A wounded attacker may
+    // retreat to cover instead of dying to a predicted counterattack.
+    function planEnemy(u) {
+      const reachable = [...paths(u, 100).values()];
+      const sniper = u.core && stage.abyss && ops.cut !== 3;
+      const options = reachable.filter(
+        (p) => p.cost <= movement(u) && (!sniper || dist(p, base)),
+      );
+      const capture = options.find((p) => !dist(p, base));
+      if (capture) return { p: capture };
+      const squad = team(true),
+        allies = team(false),
+        weak = u.hp * 3 < u.max;
+      const commander = squad.find(
+        (a) => a !== u && (a.core || a.i === 4 || a.i === 7),
+      );
+      const protect =
+        commander &&
+        (u.guard || (u.i === 6 && commander.hp < commander.max * 0.55)) &&
+        dist(u, commander) <= 5;
+      const goal = reachable.find((p) => !dist(p, base));
+      const road = new Set(goal?.path.map(key));
+      let choice;
+      function consider(p, score, v, w) {
+        if (!choice || score > choice.score) choice = { p, score, v, w };
+      }
+      for (const p of options) {
+        const a = { ...u, ...pos(p) },
+          cover = { c: 2, m: 3, f: 2 }[tile(p.x, p.y)] || 0;
+        const guard = protect ? Math.max(0, 4 - dist(p, commander)) * 105 : 0;
+        const safety = weak
+          ? Math.min(...allies.map((v) => dist(v, p))) * 29 + cover * 84
+          : cover * 22;
+        const train = stage.escort
+          ? Math.max(0, 5 - dist(p, escortPos())) * 46
+          : 0;
+        const advance =
+          -dist(p, base) * 30 + (road.has(key(p)) ? p.cost * 20 : 0);
+        const pressure = advance + guard + safety + train;
+        consider(p, pressure - (weak ? 0 : 70));
+        for (const v of allies) {
+          const w = best(a, v);
+          if (!w) continue;
+          const predicted = damage(v, w, a),
+            risk = best(v, a);
+          const expected = (predicted * odds(a, v, w).hit) / 100;
+          const incoming = risk
+            ? (damage(a, risk, v) * odds(v, a, risk).hit) / 100
+            : 0;
+          const finish = expected >= v.hp ? 740 : 0;
+          const focus = units[tactics.focus] === v ? 125 : 0;
+          const flank = squad.some(
+            (q) =>
+              q !== u &&
+              dist(q, v) === 1 &&
+              dist(p, v) === 1 &&
+              dist(p, q) === 2,
+          )
+            ? 85
+            : 0;
+          const retreat = weak && incoming >= u.hp && !finish;
+          const avoid = sniper
+            ? (risk ? 850 : 0) + p.cost * 95
+            : Math.min(300, incoming * 0.18);
+          const score =
+            pressure +
+            350 +
+            Math.min(v.hp, expected) +
+            finish +
+            focus +
+            flank -
+            avoid -
+            (retreat ? 800 : 0);
+          consider(p, score, v, w);
+        }
+      }
+      return choice;
     }
     function draw() {
       C.drawImage(bg, 0, 0, 512, 320);
@@ -6572,6 +7258,15 @@
           if ((stage.boss && bossTarget(u)) || u.core) {
             shape(C, gold, [x, y, x + 10, y, x, y + 10], ink, 1);
           }
+          if (iceLocked(u)) {
+            C.save();
+            C.fillStyle = "#084b85";
+            C.fillRect(x + 21, y, 11, 11);
+            C.fillStyle = "#beffff";
+            C.font = "900 9px sans-serif";
+            C.fillText("冻", x + 22, y + 9);
+            C.restore();
+          }
           C.globalAlpha = 1;
           B(C, x + 3, y + 28, 26, 4, ink);
           B(
@@ -6632,6 +7327,31 @@
           "<b>" +
           effectNames(u) +
           "</b>";
+      const k = trait(u),
+        badge = $("tactical");
+      badge.innerHTML = k
+        ? "<b>气力 " +
+          morale(u) +
+          '</b><button id="trait">' +
+          traits[k][0] +
+          " ›</button>"
+        : iceLocked(u)
+          ? "<b>冰冻 · 不能移动</b>"
+          : "";
+      if (k) {
+        const links = buffs(u);
+        if (links) badge.innerHTML += '<span class="link">' + links + "</span>";
+        $("trait").disabled = busy || !!modal;
+        $("trait").onclick = () => {
+          $("abilityName").textContent = u.name + " · " + traits[k][0];
+          $("abilityDesc").textContent =
+            traits[k][1] + (u.guarded || u.chained ? " 本回合已发动。" : "");
+          $("traitDetail").showModal();
+        };
+      }
+      $("respond").disabled = busy || done || !!modal;
+      $("respond").innerHTML =
+        "反击模式<b>" + (tactics.manual ? "手动" : "自动") + " ⇄</b>";
       $("cmd").className = mode === "unit" ? "basic" : "";
       $("stats").innerHTML =
         [
@@ -6701,10 +7421,12 @@
                 (w.d > 1 ? "–" + w.d : "") +
                 " 格　" +
                 w.c +
-                " EN</small>",
+                " EN" +
+                (w.c === 35 ? " · 气力 110" : "") +
+                "</small>",
               () => {
-                if (u.en < w.c)
-                  return say(u.pilot, "能量不足！每回合恢复 10 EN。");
+                const reason = weaponBlock(u, w);
+                if (reason) return say(u.pilot, reason + "。");
                 weapon = w;
                 mode = "aim";
                 let v = team(true).find((v) => can(u, v, w));
@@ -6723,8 +7445,8 @@
             busy = true;
             mode = "fight";
             render();
-            await fight(u, target, weapon);
-            if (!check()) finish();
+            const extra = await fight(u, target, weapon);
+            if (!check()) finish(extra);
           });
         else if (mode === "browse" || mode === "unit") add("下一台机体", next);
         if (mode !== "browse" && (mode !== "unit" || origin))
@@ -6778,28 +7500,6 @@
       say("通信员", "点击我方机体下达指令，或查看敌机的武器射程。");
       menu();
       checkpoint();
-    }
-    function showForecast() {
-      const v = target;
-      let d = damage(v, weapon, active),
-        w = best(v, active);
-      say(
-        "战斗预测",
-        (effectNames(active) ? effectNames(active) + "　" : "") +
-          v.name +
-          " HP " +
-          v.hp +
-          "　伤害 " +
-          d +
-          "　" +
-          (d >= v.hp
-            ? "预计击破！"
-            : w
-              ? battleWeapon({ ...v, hp: v.hp - d }, w).n +
-                "反击 " +
-                damage(active, w, v)
-              : "无法反击"),
-      );
     }
     function pick(p) {
       if (busy || modal || done) return;
@@ -8466,9 +9166,36 @@
           c.lineWidth = 8;
           c.strokeStyle = "#0a0c20";
           c.lineJoin = "round";
-          const n = d ? "-" + d : "必闪";
+          const n = d ? "-" + d : this.label || "必闪";
+          if (
+            this.critical ||
+            this.guarded ||
+            this.ice ||
+            this.stun ||
+            this.label === "防御"
+          ) {
+            const caption = [
+              this.guarded ? "骑士援护" : "",
+              this.critical ? "暴击" : "",
+              this.ice ? "冰冻" : "",
+              this.stun ? "麻痹" : "",
+              this.label === "防御" ? "防御" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            c.save();
+            text(
+              caption,
+              x,
+              y - 50,
+              23,
+              this.critical ? "#ff9469" : "#8ff5ff",
+              "center",
+            );
+            c.restore();
+          }
           c.strokeText(n, x, y);
-          c.fillStyle = d ? gold : "#65fafa";
+          c.fillStyle = this.critical ? "#ff8c52" : d ? gold : "#65fafa";
           c.fillText(n, x, y);
           if (!v.hp && a > 0.21)
             text("击  破", x, y + 38, 26, "#ffda93", "center");
@@ -10257,60 +10984,112 @@
     $("nextShow").onclick = () => demo(previewIndex + 1);
     let skip = false;
     const wait = (n) => new Promise((r) => setTimeout(r, n));
-    async function strike(u, v, w, counter = false) {
+    async function strike(u, v, w, counter = false, response = "") {
       w = battleWeapon(u, w);
-      const before = v.hp,
-        heat = u.effects.heat;
+      const heat = u.effects.heat;
+      const rates = odds(u, v, w, response);
+      const landed = roll(rates.aim),
+        illusion = landed && trait(v) === "echo" && roll(20);
+      const hit = landed && !illusion,
+        critical = hit && roll(rates.crit);
+      const d = hit ? damage(v, w, u, response, critical) : 0;
+      const shield = protection(v, d),
+        receiver = shield || v,
+        before = receiver.hp;
+      const miss = v.effects.dodge
+        ? "必闪"
+        : illusion
+          ? "分身"
+          : response === "evade"
+            ? "回避"
+            : "未命中";
       u.en -= w.c;
-      let d = damage(v, w, u);
       delete u.effects.heat;
       delete v.effects.dodge;
-      v.hp = Math.max(0, v.hp - d);
-      say(
-        u.pilot,
-        u.name +
-          " 发动「" +
-          w.n +
-          "」！ " +
-          v.name +
-          " 受到 " +
-          d +
-          " 伤害" +
-          (v.hp ? "。" : "，击破！"),
-      );
-      if (skip) return;
-      $("overlay").innerHTML =
-        '<canvas id="battle" aria-label="战斗演出，点击跳过"></canvas>';
-      const duel = new Duel(
-        surface("battle", 800, 480, 1.5),
-        u,
-        v,
-        w,
-        before,
-        d,
-        heat,
-        counter,
-      );
-      await new Promise((resolve) => playDuel(duel, () => skip, resolve));
-      $("overlay").innerHTML = "";
+      receiver.hp = Math.max(0, before - d);
+      if (shield) shield.guarded = true;
+      const ice = trait(u) === "snow" && d > 0 && receiver.hp > 0 && roll(40);
+      if (ice) receiver.frozen = bad ? 2 : 1;
+      const stun = trait(u) === "thunder" && w.c === 35 && !counter && hit;
+      const label = !hit
+        ? miss
+        : !d
+          ? "留手"
+          : critical
+            ? "暴击"
+            : response === "defend"
+              ? "防御"
+              : "";
+      const result =
+        (shield ? "骑士援护 " : "") +
+        label +
+        (d ? " −" + d : "") +
+        (ice ? " 冰冻" : "") +
+        (stun ? " 麻痹" : "") +
+        (!receiver.hp ? " 击破" : "");
+      const msg = u.name + "「" + w.n + "」→ " + receiver.name + " " + result;
+      say(u.pilot, msg);
+      logEvent(msg);
+      if (!skip) {
+        $("overlay").innerHTML =
+          '<canvas id="battle" aria-label="战斗演出，点击跳过"></canvas>';
+        const duel = new Duel(
+          surface("battle", 800, 480, 1.5),
+          u,
+          receiver,
+          w,
+          before,
+          d,
+          heat,
+          counter,
+        );
+        Object.assign(duel, { critical, label, guarded: !!shield, ice, stun });
+        await new Promise((resolve) => playDuel(duel, () => skip, resolve));
+        $("overlay").innerHTML = "";
+      }
+      return { hit, d, receiver, stun };
     }
-    async function fight(u, v, w) {
+    async function fight(u, v, w, response = "auto") {
       skip = false;
       battleMusic(true);
+      let extra = false;
       try {
-        await strike(u, v, w);
-        let r = best(v, u);
-        const counter = !u.npc && v.hp && r;
-        if (counter) await strike(v, u, r, true);
+        const first = await strike(u, v, w, false, response);
+        const r =
+          response === "auto"
+            ? best(v, u)
+            : response && typeof response === "object"
+              ? response
+              : null;
+        let second;
+        if (!u.npc && v.hp && !first.stun && r && can(v, u, r))
+          second = await strike(v, u, r, true);
+        for (const [pilot, result] of [
+          [u, first],
+          [v, second],
+        ]) {
+          if (!result) continue;
+          gain(pilot, 5 + (result.d ? 5 : 0));
+          if (result.d) gain(result.receiver, 5);
+          if (result.receiver.bad && !result.receiver.hp) {
+            gain(pilot, 5);
+            for (const ally of team(false)) if (ally !== pilot) gain(ally, 2);
+          }
+        }
         resolveDeaths();
         if (!u.npc) {
           if (!u.bad) battleReward(u, v);
-          else if (counter) battleReward(v, u);
+          else if (second) battleReward(v, u);
+        }
+        if (trait(u) === "flash" && !v.hp && !u.chained) {
+          u.chained = extra = true;
+          logEvent("晨剑 · 连续攻击，可再行动一次");
         }
       } finally {
         battleMusic(false);
       }
       render();
+      return extra;
     }
     function atGoal(u) {
       return (
@@ -10414,13 +11193,20 @@
       }
       return true;
     }
-    function finish() {
+    function finish(extra = false) {
       if (check(false, atGoal(active))) return;
       started = true;
       active.used = true;
       delete active.effects.speed;
       origin = null;
       busy = false;
+      if (extra === true) {
+        active.used = false;
+        select(active);
+        checkpoint();
+        say(active.pilot, "连续攻击！还能再行动一次。");
+        return;
+      }
       if (team(false).every((u) => u.used)) enemy();
       else {
         next();
@@ -10434,7 +11220,12 @@
       bad = busy = true;
       mode = "enemy";
       origin = null;
-      say("警报", "进入敌方回合。遭到攻击时将自动反击。");
+      say(
+        "警报",
+        tactics.manual
+          ? "敌方回合。遇袭时请下达应对指令。"
+          : "敌方回合。自动选择可用的最强武器反击。",
+      );
       render();
       checkpoint(from);
       await wait(550);
@@ -10460,47 +11251,13 @@
           cur = pos(u);
           render();
           await wait(220);
-          let all = [...paths(u, 100).values()],
-            goal = all.find((p) => !dist(p, base));
-          let options = all.filter((p) => p.cost <= u.m);
-          // Deep Abyss pins the squad at range instead of ending turn one by
-          // rushing straight through the player line to capture headquarters.
-          const sniper = u.core && stage.abyss && ops.cut !== 3;
-          if (sniper) options = options.filter((p) => dist(p, base) > 0);
-          let preferred = options.find((p) => !dist(p, base)),
-            victim;
-          if (!preferred) {
-            let attacks = options
-              .flatMap((p) =>
-                team(false).map((v) => ({
-                  p,
-                  v,
-                  w: best({ ...u, ...pos(p) }, v),
-                })),
-              )
-              .filter((a) => a.w);
-            attacks.sort(
-              (a, b) =>
-                (sniper
-                  ? (best(a.v, a.p) ? 1 : 0) - (best(b.v, b.p) ? 1 : 0) ||
-                    a.p.cost - b.p.cost
-                  : 0) ||
-                damage(b.v, b.w) - damage(a.v, a.w) ||
-                dist(a.p, base) - dist(b.p, base),
-            );
-            if (attacks.length) {
-              preferred = attacks[0].p;
-              victim = attacks[0].v;
-            } else if (goal) {
-              preferred = options
-                .filter((p) => goal.path.some((q) => !dist(q, p)))
-                .pop();
-            } else
-              preferred = options.sort(
-                (a, b) => dist(a, base) - dist(b, base),
-              )[0];
-          }
-          for (let q of preferred?.path || []) {
+          // An interrupted response is already past movement. Resume against
+          // exactly the stored defender, with the volley still unrolled.
+          const waiting = tactics.incoming;
+          const { p, v, w } = waiting
+            ? { v: units[waiting.victim], w: u.w[waiting.weapon] }
+            : planEnemy(u);
+          for (const q of p?.path || []) {
             Object.assign(u, q);
             cur = pos(u);
             draw();
@@ -10508,8 +11265,14 @@
           }
           render();
           if (check()) return;
-          if (victim) {
-            await fight(u, victim, best(u, victim));
+          if (v) {
+            tactics.focus = units.indexOf(v);
+            let response = "auto";
+            if (tactics.manual) {
+              response = await responsePrompt(u, v, w, i);
+              if (response === null) return;
+            }
+            await fight(u, v, w, response);
             if (check()) return;
           }
           if (step + 1 < moves && u.hp) {
@@ -10527,6 +11290,8 @@
         core.hp = Math.min(core.max, core.hp + 1800);
       }
       ops.aided = false;
+      tactics.focus = null;
+      roundTraits();
       bad = busy = false;
       round++;
       spawnWave();
@@ -10539,10 +11304,7 @@
       }
       select(team(false)[0]);
       checkpoint();
-      say(
-        "作战司令部",
-        "第 " + round + " 回合，恢复 10 EN 和 5 SP。继续守住基地！",
-      );
+      say("作战司令部", "第 " + round + " 回合，恢复 10 EN、5 SP，气力 +5。");
     }
     function resolveDeaths() {
       recordLosses();
@@ -10851,11 +11613,11 @@
     }
     $("help").onclick = () =>
       box(
-        "作战手册",
+        "作战手册 · V2.0",
         stage.goal +
           "。" +
           stage.tip +
-          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 自动反击一次。精神指令消耗 SP，不占行动。<br>开局可点整备改造机体，战果胜利后保留。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。<br>⑥ 点「作战情报」查看增援、招募条件和记录。开启留手后，标「谈」的敌机会保留至少 1 HP。",
+          "<br>① 选我方蓝条机体 → 移动 → 攻击或待机。<br>② 选择武器和红条目标，确认伤害后开火。<br>③ 遇袭选武器反击，或防御、回避、不反击。反击模式可切换。精神指令消耗 SP，不占行动。<br>开局可点整备改造机体，战果胜利后保留。<br>④ 森林耗 2 移动力，山地耗 3。过河要走桥。<br>⑤ 守住蓝色 H，完成当话任务。点击演出可跳过。<br>点气力旁的能力名查看详情，必杀需 Lv.5、气力 110 及 35 EN。<br>⑥ 点「作战情报」查看增援、招募条件和记录。开启留手后，标「谈」的敌机会保留至少 1 HP。",
         "明白",
         render,
       );
@@ -10933,7 +11695,19 @@
         if (!e.repeat) toggleMute();
         return;
       }
-      if (mixer.open) return;
+      if (mixer.open || $("traitDetail").open) return;
+      if ($("reaction").open) {
+        if (
+          !archive.open &&
+          e.key.toLowerCase() === "s" &&
+          !e.metaKey &&
+          !e.ctrlKey
+        ) {
+          e.preventDefault();
+          openArchive();
+        }
+        return;
+      }
       if (
         $("intel").open ||
         theater.open ||

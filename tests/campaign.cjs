@@ -10,6 +10,12 @@ const element = () => ({
   children: [],
   getContext: () => ctx,
   after() {},
+  append(child) {
+    this.children.push(child);
+  },
+  replaceChildren() {
+    this.children = [];
+  },
   showModal() {
     this.open = true;
   },
@@ -33,13 +39,13 @@ const script = fs
   .split("</script>")[0];
 const logic = script
   .replace(/function paintMap\(\)\s*\{/, "function paintMap(){return;")
-  .replace(/if \(skip\) return;/, "return;")
   .replace("function draw() {", "function draw() {return;");
 vm.runInNewContext(
   logic +
     `
 (async () => {
   mute = true;
+  playDuel = (duel, stop, done) => done();
   // Ignore colors so a recolor alone cannot pass as a new chassis.
   const forms = new Set(), seen = new Set();
   const terrains = new Set(chapters.flatMap(c => [...c.map.join("")]));
@@ -199,6 +205,10 @@ vm.runInNewContext(
       JSON.stringify({ ...state, time: 0 }),
     );
   }
+  // Pin only the initial draw for reproducible replay. Neither prediction nor
+  // saving/loading advances the combat stream.
+  const realTactics = newTactics;
+  newTactics=()=>({...realTactics(),manual:false,seed:23456789+level});
   const initial = snapshot();
   assert.ok(writeSlot(2, initial));
   launch(4);
@@ -289,10 +299,12 @@ vm.runInNewContext(
   assert.equal(cast(3), true);
   assert.equal(cast(5), true);
   cycle();
+  active.will=110;
+  tactics.seed=1;
   const beforeShot = snapshot();
   const shoot = async () => {
     const foe = units[4];
-    assert.equal(damage(foe, active.w[2], active), 1651);
+    assert.equal(damage(foe, active.w[2], active), 1717);
     await fight(active, foe, active.w[2]);
     assert.equal(foe.hp, 0);
     assert.equal(active.en, 25);
@@ -314,6 +326,7 @@ vm.runInNewContext(
   drone.x = 3;
   drone.y = 5;
   drone.hp = 100;
+  tactics.seed=1;
   await fight(drone, active, drone.w[0]);
   assert.equal(drone.hp, 0);
   assert.equal(crew.pilots[0].xp, 140);
@@ -372,6 +385,194 @@ vm.runInNewContext(
   launch(0);
   console.log("成长、改造、精神与旧档迁移通过");
 
+  // V2 tactics. Pin representative hits, misses and criticals, but run the
+  // real combat and movement code, including volley costs and support.
+  home = newTeam(5);
+  launch(0);
+  let pilot = units[0], foe = units[4];
+  Object.assign(foe,{x:3,y:5});
+  assert.ok(!can(pilot,foe,pilot.w[2]));
+  gain(pilot,10);
+  assert.ok(can(pilot,foe,pilot.w[2]));
+  const baseCrit=odds(pilot,foe,pilot.w[0]).crit;
+  const baseAim=odds(foe,pilot,foe.w[0]).hit;
+  pilot.hp=100;
+  assert.equal(odds(pilot,foe,pilot.w[0]).crit,baseCrit+20);
+  assert.equal(odds(foe,pilot,foe.w[0]).hit,baseAim-20);
+  pilot.hp=pilot.max;
+  const savedSeed=tactics.seed;
+  const forecast=predict(foe,pilot,foe.w[0]);
+  planEnemy(foe);
+  assert.equal(tactics.seed,savedSeed);
+  assert.equal(odds(foe,pilot,foe.w[0],"evade").hit,forecast.hit-40);
+  tactics.seed=8;
+  assert.equal((await strike(foe,pilot,foe.w[0])).d,forecast.fatal);
+  assert.ok(ops.log.at(-1).includes("暴击"));
+  gain(pilot,70);
+  assert.equal(morale(pilot),150);
+  const shielded={...pilot,i:2};
+  assert.equal(damage(shielded,foe.w[0],foe),Math.round(forecast.normal*.8));
+
+  // A manual prompt is a resumable state after enemy movement but before
+  // either pilot spends EN. Loading it must not replay the movement.
+  start();
+  tactics.manual=true;
+  pilot=units[0]; foe=units.at(-1);
+  Object.assign(foe,{x:3,y:5});
+  ops.aided=true;
+  tactics.seed=1;
+  const pendingPrompt=responsePrompt(foe,pilot,foe.w[0],units.indexOf(foe));
+  const savedPrompt=readSlot(0).data;
+  assert.ok(savedPrompt.tactics.incoming);
+  const invalid=clone(savedPrompt);
+  invalid.tactics.incoming.victim=invalid.enemyFrom;
+  assert.ok(!validBattle(invalid));
+  const resumed=restore(savedPrompt);
+  assert.equal(await pendingPrompt,null);
+  await new Promise(r=>setImmediate(r));
+  assert.ok($("reaction").open);
+  const selected=$("counters").children;
+  assert.equal(selected[2].disabled,true);
+  assert.equal(selected[0].disabled,false);
+  selected[0].onclick();
+  await resumed;
+  assert.equal(round,2);
+  assert.equal(units[0].en,units[0].enMax);
+  assert.equal(ops.log.filter(t=>t.includes("光束剑")).length,1);
+  for(const action of ["defend","hold","evade"]){
+    start();
+    foe=units[4];pilot=units[0];
+    Object.assign(foe,{x:3,y:5});
+    tactics.seed=1000;
+    const f=predict(foe,pilot,foe.w[0],action);
+    await fight(foe,pilot,foe.w[0],action);
+    assert.equal(pilot.hp,pilot.max-(action==="evade"?0:f.normal));
+    assert.equal(foe.hp,foe.max);
+    assert.equal(pilot.en,pilot.enMax);
+  }
+
+  start();
+  pilot=units[0];foe=units[4];
+  Object.assign(foe,{x:3,y:5});
+  pilot.will=110;
+  choices[1][1]();choices[2][1]();pick(foe);
+  assert.equal(mode,"confirm");
+  const old=snapshot();
+  old.version=3;
+  delete old.tactics;
+  for(const u of old.units) for(const k of ["will","frozen","chained","guarded"])delete u[k];
+  assert.ok(validBattle(old));
+  restore(old);
+  assert.equal(weapon.n,"烈焰斩");
+  assert.equal(morale(active),110);
+  cycle();
+  const locked=snapshot();
+  locked.units[0].will=100;
+  assert.ok(!validBattle(locked));
+
+  for(const k of Object.keys(recruits))if(k!=="ally")enroll(home,k,6);
+  launch(0);
+  const unit=k=>team(false).find(v=>trait(v)===k);
+  assert.equal(new Set(team(false).map(trait)).size,12);
+  const waterTile=[...terrain.entries()].flatMap(([y,row])=>[...row].map((t,x)=>({x,y,t}))).find(p=>water(p.t));
+  const sub=unit("tide"),fly=unit("meteor");
+  Object.assign(sub,pos(waterTile));
+  select(sub);
+  assert.ok(validBattle(snapshot()));
+  const grounded={...sub,skin:"flash"};
+  const dummy={...foe.w[0],p:500};
+  assert.equal(damage(sub,dummy,foe),400);
+  assert.equal(damage(grounded,dummy,foe),500);
+  const dry={...units[4],x:2,y:5};
+  assert.equal(damage(dry,dummy,sub),Math.round(damage(dry,dummy,grounded)*1.2));
+  assert.ok(traversable(fly,"w")&&traversable(fly,"~")&&!traversable(grounded,"w"));
+  const badWater=snapshot();
+  [badWater.units[0].x,badWater.units[0].y]=[sub.x,sub.y];
+  badWater.units[badWater.player.selected].hp=0;
+  badWater.player.selected=0;
+  assert.ok(!validBattle(badWater));
+  cycle();
+
+  // Give each ability a clear test lane, away from any other aura.
+  start();
+  terrain=Array(10).fill("................");
+  pilot=unit("falcon");foe=units[4];
+  Object.assign(pilot,{x:8,y:5});
+  Object.assign(foe,{x:9,y:5,max:8000,hp:8000});
+  const wing=unit("wing"),tank=unit("guard"),knight=unit("knight");
+  const plain=odds(pilot,foe,pilot.w[1]).hit;
+  Object.assign(wing,{x:8,y:3});
+  assert.equal(odds(pilot,foe,pilot.w[1]).hit,Math.min(100,plain+10));
+  Object.assign(tank,{x:8,y:6});
+  assert.equal(damage(pilot,dummy,foe),400);
+  Object.assign(knight,{x:7,y:5});
+  pilot.hp=60;
+  tactics.seed=1;
+  await strike(foe,pilot,dummy);
+  assert.equal(pilot.hp,60);
+  assert.equal(knight.hp,knight.max-400);
+  assert.ok(!protection(pilot,400));
+  Object.assign(unit("dawn"),{x:8,y:4});
+  roundTraits();
+  assert.equal(pilot.hp,60+Math.ceil(pilot.max*.1));
+  assert.equal(protection(pilot,1000),knight);
+  const snow=unit("snow");
+  tactics.seed=2;
+  await strike(snow,foe,snow.w[0]);
+  assert.equal(movement(foe),0);
+  roundTraits();
+  assert.equal(movement(foe),foe.m);
+  const thunder=unit("thunder");
+  Object.assign(thunder,{x:9,y:4,will:110});
+  tactics.seed=1;
+  await fight(thunder,foe,thunder.w[2]);
+  assert.equal(thunder.hp,thunder.max);
+  assert.ok(ops.log.at(-1).includes("麻痹"));
+  const echo=unit("echo");
+  tactics.seed=10;
+  await strike(foe,echo,dummy);
+  assert.equal(echo.hp,echo.max);
+  assert.ok(ops.log.at(-1).includes("分身"));
+  start();foe=units[4];
+  const flash=unit("flash");
+  select(flash);
+  foe.hp=1;tactics.seed=1;
+  assert.equal(await fight(flash,foe,flash.w[0]),true);
+  finish(true);
+  assert.ok(active===flash&&!flash.used&&flash.chained);
+  units[3].hp=1;tactics.seed=1;
+  assert.equal(await fight(flash,units[3],flash.w[0]),false);
+  home=newTeam();
+  launch(0);
+  console.log("12 项机体能力、气力、命中暴击、手动应对、旧版必杀预测迁移通过");
+
+  // AI scenarios use an open lane with two equally exposed pilots.
+  // Focus breaks the tie, but a guaranteed kill and base capture take priority.
+  home=newTeam();
+  launch(0);
+  terrain=Array(10).fill("................");
+  const hunter=units[4];
+  for(const u of units)if(u.bad&&u!==hunter)u.hp=0;
+  Object.assign(hunter,{x:8,y:5,m:0});
+  Object.assign(units[0],{x:8,y:4});
+  Object.assign(units[1],{x:8,y:6});
+  Object.assign(units[2],{x:2,y:6});
+  tactics.focus=0;
+  assert.equal(planEnemy(hunter).v,units[0]);
+  tactics.focus=1;
+  assert.equal(planEnemy(hunter).v,units[1]);
+  units[0].hp=100;
+  assert.equal(planEnemy(hunter).v,units[0]);
+  units[0].hp=units[0].max;
+  hunter.hp=10;hunter.m=3;
+  const retreat=planEnemy(hunter);
+  assert.ok(!retreat.v && dist(retreat.p,units[0])>1);
+  Object.assign(hunter,{x:2,y:5,hp:hunter.max});
+  assert.equal(dist(planEnemy(hunter).p,base),0);
+  hunter.frozen=1;
+  assert.equal(dist(planEnemy(hunter).p,hunter),0);
+  console.log("AI 集火、补刀、撤退、占领和冰冻限制通过");
+  start();
   // Each row records turn, pilot, destination, target, weapon, spirits and optional command.
   async function play(route) {
     for (const [r, j, x, y, v, w, skills, action] of route) {
@@ -479,6 +680,7 @@ vm.runInNewContext(
   ops.spare=true;
   assert.equal(damage(candidate,active.w[0],active),0);
   ops.spare=false;
+  tactics.seed=1;
   await fight(active,candidate,active.w[0]);
   assert.ok(crew.story.lost_snow);
   assert.ok(!home.story?.lost_snow);
